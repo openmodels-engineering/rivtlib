@@ -1,0 +1,187 @@
+{
+    "python.defaultInterpreterPath": "c:\\Python313\\python.exe",
+    "terminal.integrated.environmentChangesRelaunch": true,
+    "window.title": "${dirty}${separator}${activeFolderShort}${separator}${activeEditorLong}",
+    "workbench.colorTheme": "Dark Modern",
+    "workbench.iconTheme": "vs-seti",
+    "workbench.editor.empty.hint": "hidden",
+    "workbench.sideBar.location": "left",
+    "workbench.startupEditor": "none",
+    "workbench.colorCustomizations": {
+        "editor.lineHighlightBorder": "#34495d",
+        "list.inactiveSelectionBackground": "#213148",
+    },
+    "workbench.editor.tabSizing": "shrink",
+    "terminal.integrated.fontSize": 14,
+    "terminal.integrated.defaultProfile.windows": "Command Prompt",
+    "fsdeploy.deployOnSave": true,
+    "fsdeploy.deployWorkspaceOnSave": false,
+    "fsdeploy.nodes": [
+        {
+            "source": "C:/Users/rodhh/Projects/OS/rivtlib-git/src/rivtlib",
+            "target": "C:/Users/rodhh/AppData/Local/Python/pythoncore-3.15-64/Lib/site-packages/rivtlib",
+            "include": "**/*.*",
+            "exclude": "",
+            "deleteTargetOnDeploy": true,
+        }
+    ],
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+    },
+    "python.terminal.executeInFileDir": true,
+    "python.analysis.autoFormatStrings": true,
+    "python.languageServer": "Pylance",
+    "seito-openfile.openNewTab": true,
+    "seito-openfile.searchPaths": [],
+    "seito-openfile.notFoundTriggerQuickOpen": false,
+    "rewrap.wrappingColumn": 80,
+    "rewrap.wholeComment": false,
+    "terminal.integrated.scrollback": 5000,
+    "outline.showStrings": false,
+    "actionButtons": {
+        "reloadButton": "♻️",
+        "defaultColor": "#ff0034",
+        "loadNpmCommands": false,
+        "commands": [
+            {
+                "name": "ToggleSpell",
+                "color": "green",
+                "useVsCodeApi": true,
+                "command": "cSpell.toggleEnableSpellChecker",
+            },
+            {
+                "name": "RuffImports",
+                "color": "red",
+                "useVsCodeApi": true,
+                "command": "ruff.executeOrganizeImports",
+            },
+            {
+                "name": "UnFoldALL",
+                "color": "orange",
+                "useVsCodeApi": true,
+                "command": "editor.unfoldAll"
+            },
+            {
+                "name": "FoldAll",
+                "color": "orange",
+                "useVsCodeApi": true,
+                "command": "editor.foldAll"
+            },
+            {
+                "name": "Foldlevel2",
+                "color": "orange",
+                "useVsCodeApi": true,
+                "command": "editor.foldLevel2",
+            },
+            {
+                "name": "FoldRegions",
+                "color": "orange",
+                "useVsCodeApi": true,
+                "command": "editor.foldAllMarkerRegions",
+            },
+            {
+                "name": "FoldX",
+                "color": "orange",
+                "useVsCodeApi": true,
+                "command": "editor.foldAllExcept"
+            },
+            {
+                "name": "UnFldRecur",
+                "color": "orange",
+                "useVsCodeApi": true,
+                "command": "editor.unfoldRecursively"
+            },
+            {
+                "name": "ToggleDocStr",
+                "color": "orange",
+                "useVsCodeApi": true,
+                "command": "extension.toggleDocstrings"
+            },
+            {
+                "name": "GitHubPage",
+                "color": "yellow",
+                "useVsCodeApi": true,
+                "command": "extension.github_page"
+            },
+            {
+                "name": "ExplorerSort",
+                "color": "yellow",
+                "useVsCodeApi": true,
+                "command": "settings.cycle.ExplorerSort1",
+            },
+        ]
+    },
+    "ShortcutMenuBar.beautify": false,
+    "ShortcutMenuBar.showCommands": true,
+    "ShortcutMenuBar.navigateBack": false,
+    "ShortcutMenuBar.navigateForward": false,
+    "ShortcutMenuBar.commentLine": true,
+    "ShortcutMenuBar.toggleWordWrap": true,
+    "ShortcutMenuBar.openSettings": true,
+    "git.autofetch": false,
+    "git.enableSmartCommit": true,
+    "git.confirmSync": false,
+    "git.postCommitCommand": "sync",
+    "git.autoStash": true,
+    "githubRepositories.indexing.verboseDownloadNotification": false,
+    "explorer.confirmDelete": false,
+    "explorer.confirmDragAndDrop": false,
+    "settings.cycle": [
+        {
+            "id": "ExplorerSort1", // must be unique
+            "overrideWorkspaceSettings": true,
+            "values": [
+                {
+                    "explorer.sortOrder": "name"
+                },
+                {
+                    "explorer.sortOrder": "type"
+                },
+                {
+                    "explorer.sortOrder": "modified"
+                }
+            ]
+        }
+    ],
+    "editor.rulers": [
+        {
+            "column": 4,
+            "color": "#3d3d3d"
+        },
+        {
+            "column": 80,
+            "color": "#3d3d3d"
+        }
+    ],
+    "editor.codeLens": false,
+    "editor.parameterHints.cycle": false,
+    "editor.hover.enabled": "off",
+    "editor.tabCompletion": "on",
+    "editor.minimap.enabled": false,
+    "editor.inlayHints.enabled": "off",
+    "editor.suggest.showTypeParameters": false,
+    "editor.parameterHints.enabled": false,
+    "editor.renderWhitespace": "none",
+    "editor.guides.indentation": false,
+    "editor.mouseWheelZoom": true,
+    "editor.fontSize": 16,
+    "editor.formatOnPaste": false,
+    "editor.formatOnType": false,
+    "editor.formatOnSave": true,
+    "editor.wordWrapColumn": 80,
+    "editor.stickyScroll.enabled": true,
+    "editor.codeActionsOnSave": {
+        "source.fixAll": "explicit",
+        "source.organizeImports": "explicit"
+    },
+    "cSpell.userWords": [
+        "buildable",
+        "rivt",
+        "autonumber",
+        "Codespace",
+        "rivtcalc",
+        "sympy",
+    ],
+    "window.zoomLevel": 1,
+}

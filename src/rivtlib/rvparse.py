@@ -1,0 +1,403 @@
+"""
+parses a section string
+"""
+
+import logging
+import os
+import re
+import sys
+import textwrap
+import warnings
+from io import StringIO
+from pathlib import Path
+
+import __main__
+import tabulate
+from fastcore.utils import store_attr
+
+from . import rvcmd, rvtag
+
+
+class Rst:
+    """convert rivt string to formatted text and reST strings"""
+
+    def __init__(self, tyS, rsL, fD, lD, rivtD, rivtL, vdescD):
+        """setup logs, header and preprocess content substring
+
+        Args:
+            tyS (str): rivt string type
+            rsL (list): rivt string list
+            fD (dict): _description_
+            lD (dict): _description_
+            rivtD (dict): _description_
+            rivtL (list): _description_
+        """
+
+        store_attr()
+        # region - write header to errlog
+        errlogT = fD["errlogT"]
+        warnings.filterwarnings("ignore")
+        modnameS = os.path.splitext(os.path.basename(__main__.__file__))[0]
+        logging.basicConfig(
+            level=logging.DEBUG,
+            format=(
+                "%(asctime)-8s  " + modnameS + " %(levelname)-8s  %(message)-8s"
+            ),
+            datefmt="%m-%d %H:%M",
+            filename=errlogT,
+            filemode="a",
+        )
+        self.logger = logging.getLogger(__name__)
+        self.logger.info(rsL[0])  # log header
+        stxtS = ""  # text doc
+        sutfS = ""  # utf doc
+        srstS = ""  # rest doc
+        self.sutfS = ""  # utf doc
+        self.stxtS = ""  # text doc
+        self.srstS = ""  # rst2pdf doc
+        # sltxS = ""  # latex doc
+        newpageS = ""
+        self.vardescD = vdescD
+        # ----  get section title
+        hL = rsL[0].split("|")
+        sectitleS = hL[0].strip()
+        self.lD["docS"] = sectitleS
+        # ----  parse header param settings
+        # reset each section
+        self.lD["equI"] = 1  # equation number
+        self.lD["tableI"] = 1  # table number
+        self.lD["figI"] = 1  # figure number
+        self.lD["mergeB"] = "false"
+        self.lD["docB"] = "true"
+        self.lD["storeB"] = "false"
+        paraS = ""
+        if len(hL) > 1:
+            paraS = hL[1].strip()
+            # set header parameters; shmpn
+            if "m" in paraS:
+                self.lD["mergeB"] = "true"
+            else:
+                self.lD["mergeB"] = "false"
+            if "h" in paraS:
+                self.lD["docB"] = "false"
+            else:
+                self.lD["docB"] = "true"
+            if "s" in paraS:
+                self.lD["storeB"] = "true"
+            else:
+                self.lD["storeB"] = "false"
+            if "n" in paraS:
+                newpageS = "\n\n.. raw:: pdf\n\n   " + "PageBreak" + "\n\n"
+            else:
+                newpageS = ""
+            currentB = lD["privateB"]
+            if "p" in paraS:
+                currentB = "true" if currentB == "false" else "false"
+                self.lD["privB"] = currentB
+            else:
+                self.lD["privateB"] = currentB
+        try:
+            typeS = hL[3].strip()
+            self.lD["rvtypeS"] = typeS
+        except IndexError:
+            typeS = "rvt"
+        # ----------------------------------------------   section header
+        # add transition
+        transS = ""
+        secnumI = self.lD["secnumI"]
+        if self.lD["mergeB"] == "false":
+            self.lD["secnumI"] = secnumI + 1  # section number
+            secnumI = secnumI + 1
+            if self.lD["cntflgI"] > 0:
+                transS = "\n\n-------------------------\n\n"
+        elif self.lD["mergeB"] == "true":
+            self.lD["secnumI"] = secnumI
+            transS = ""
+        self.lD["cntflgI"] += 1
+        # add tag label
+        if self.lD["notagB"] == "false":
+            addtgS = tyS.lower()
+        else:
+            addtgS = ""
+        # ------ write title and links
+        snS = str(secnumI)
+        divS = str(lD["divS"])
+        sdivS = str(lD["sdivI"])
+        self.seclinkS = f"[{divS}.{sdivS}.{snS}]"
+        slinkS = f"\n\n.. _{self.seclinkS}:\n\n"  # section link for reST
+        # slinkS = f"\n\n.. _{sectitleS}:\n\n"  # section link for reST
+        snS = "-" + str(secnumI)
+        sdivS = str(lD["sdivI"])
+        divS = str(lD["divS"])
+        snumS = f"{divS}.{sdivS}{snS}{addtgS}"
+        snumrS = f"**{divS}.{sdivS}{snS}{addtgS}**"
+        headS = snumS + " | " + sectitleS
+        head1S = snumrS + " | " + sectitleS
+        bordrS = lD["widthI"] * "-" + "\n"
+        bordrdS = lD["widthI"] * "=" + "\n"
+        bordr1S = lD["widthI"] * "=" + "\n"
+        bordr2S = lD["widthI"] * "." + "\n"
+        if secnumI == 1:
+            bordrS = bordrdS
+        file_path = str(fD["rivtT"])  # insert interactive link in terminal
+        for linenumI, lineS in enumerate(rivtL):
+            if rsL[0] in lineS:
+                print(f"\n\033[32m[link] {file_path}:{linenumI + 1}\033[0m")
+                break
+        if self.lD["mergeB"] == "true":  # skip header and transition
+            srstS = "\n"
+            stxtS = sutfS = "\n"
+        else:
+            sutfS = "\n" + headS + "\n" + bordrS
+            stxtS = "\n" + headS + "\n" + bordr1S
+            srstS += slinkS + head1S + "\n" + bordrS
+            srstS = transS + newpageS + srstS
+        print(sutfS)  # STDOUT section header
+        self.sutfS = sutfS  # utf doc
+        self.stxtS = stxtS  # text doc
+        self.srstS = srstS  # rst2pdf doc
+        self.logger.info("SECTION " + snumS + " - type " + tyS)
+        # preprocess  section
+        self.spL = []
+        for slS in rsL[1:]:
+            if len(slS) < 5:  # blank line to new line
+                slS = " \n"
+                self.spL.append(slS)
+                continue
+            elif "##" in slS[:8]:  # skip comment line
+                continue
+            else:
+                self.spL.append(slS[4:])  # preprocessed list
+        # endregion
+
+    def prt_tabl(self, tabL):
+        tblfmt = "rst"
+        hdrvL = ["variable", "value", "[value]", "description"]
+        alignL = ["left", "left", "left", "left"]
+        sys.stdout.flush()
+        old_stdout = sys.stdout
+        output = StringIO()
+        output.write(
+            tabulate.tabulate(
+                tabL,
+                tablefmt=tblfmt,
+                headers=hdrvL,
+                showindex=False,
+                colglobalalign=alignL,
+                headersalign=alignL,
+            )
+        )
+        outS = output.getvalue()
+        sys.stdout = old_stdout
+        sys.stdout.flush()
+
+        return outS + "\n"
+
+    def remove_aster(self, text):
+        r"""remove italic and bold * from rv.I content
+
+        (?<!\*)    - Negative lookbehind: ensure the asterisk isn't preceded by another *
+        \*{1,2}    - Match 1 or 2 asterisks
+        (?!\*)     - Negative lookahead: ensure the asterisk isn't followed by another *
+        (?!\s)     - Negative lookahead: ensure the asterisk isn't followed by a space
+        """
+
+        return re.sub(r"\*{1,2}(.*?)\*{1,2}", r"\1", text)
+
+    def content(self, tyS, tagL, cmdL):  # --------- format section content
+        """parse content substring
+
+        Args:
+            tyS (str): api type
+            tagL (list): tag list
+            cmdL (list): command list
+
+        Returns:
+            sutfS (str): utf doc string
+            srstS (str): rest doc string
+            stxtS (str): text doc string
+            fD (dict): folder paths
+            lD (dict): labels
+            rivtD (dict): calculated values
+            rivL (list): export values
+        """
+        # region
+        # print(f"{cmdL=}")
+        # print(f"{tagL=}")
+        # ---- doc level vars
+        sutfS = self.sutfS  # accumulated utf doc
+        stxtS = self.stxtS  # accumulated text doc
+        srstS = self.srstS  # accumulated reST doc
+        fD = self.fD  # folder dict
+        lD = self.lD  # label dict
+        rivtD = self.rivtD
+        # --- sectiion level vars
+        vardescD = self.vardescD  # var description for formatting
+        blockB = False  # block accumulator
+        blockS = """"""  # block string
+        tagS = ""  # line tags
+        rivL = []  # vars for export
+        tabL = []  # inline tables
+        mD = {}  # returns as dict
+        mD["uS"] = mD["tS"] = mD["rS"] = """"""  # returned doc string
+        # ---------------------------------- loop over content substring
+        # ---------------------------------------------------------------
+        if tyS == "R":
+            return self.sutfS, self.stxtS, self.srstS, self.fD, self.lD, rivtD
+        for slS in self.spL:
+            # print("****", f"{slS=}")
+            if len(slS.strip()) == 0 and len(tabL) > 0:  # print inline valtable
+                outS = self.prt_tabl(tabL)
+                sutfS += outS + " \n"
+                srstS += outS + " \n"
+                stxtS += outS + " \n"
+                print(outS, "\n")  # STDOUT - inline values block
+                tabL = []
+                continue
+            if len(slS.strip()) == 0 and not blockB:  # print blank line
+                sutfS += " \n"
+                srstS += " \n"
+                stxtS += " \n"
+                print(" ")  # STDOUT- blank line
+                continue
+            if blockB:  # ----------------------------------- block accumulate
+                # print(f"**{blockS}")
+                if "_[[END]]" in slS:  # end of block
+                    blockB = False
+                    tC = rvtag.Tag(fD, lD, rivtD, rivL, blockS)
+                    mD, lD, rivtD = tC.tagbx(tagS)
+                    sutfS += mD["uS"] + "\n"
+                    srstS += mD["rS"] + "\n"
+                    stxtS += mD["tS"] + "\n"
+                    print(mD["uS"])  # STDOUT - block
+                    tagS = ""
+                    blockS = """"""
+                    continue
+                else:
+                    if len(slS.strip()) == 0:
+                        blockS += "\n"
+                    else:
+                        blockS += slS + "\n"
+                    continue
+            if " ==: " in slS:  # define ------------------- operators
+                if " ==: " in cmdL:
+                    lineS = slS.strip()
+                    tC = rvcmd.Cmd(
+                        self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
+                    )
+                    tbL, rivtD, rivL, vardescD = tC.vdefine(lineS)
+                    tabL.append(tbL)
+                    continue
+            elif " <=: " in slS:  # assign
+                if " <=: " in cmdL:
+                    lineS = slS.strip()
+                    tC = rvcmd.Cmd(
+                        self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
+                    )
+                    mD, vardescD = tC.vassign(lineS)
+                    lD, rivL, rivtD = (mD["lD"], mD["rivL"], mD["rivtD"])
+                    sutfS += mD["uS"] + "\n"
+                    srstS += mD["rS"] + "\n"
+                    stxtS += mD["tS"] + "\n"
+                    print(mD["uS"])  # STDOUT - equation table
+                    continue
+            elif " :=: " in slS:  # function
+                if " :=: " in cmdL:
+                    lineS = slS.strip()
+                    tC = rvcmd.Cmd(
+                        self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
+                    )
+                    mD, vardescD = tC.vfunc(lineS)
+                    sutfS += mD["uS"] + "\n"
+                    srstS += mD["rS"] + "\n"
+                    stxtS += mD["tS"] + "\n"
+                    print(mD["uS"])  # STDOUT - equation table
+                    continue
+            elif tyS == "V" and "|" in slS and (x in slS for x in cmdL[0]):
+                opS = [item for item in cmdL[0] if item in slS]
+                if opS == []:
+                    pass
+                else:
+                    lineS = slS.strip()
+                    tC = rvcmd.Cmd(
+                        self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
+                    )
+                    mD = tC.vcompare(lineS, opS[0])  # return first in list
+                    sutfS += mD["uS"] + "\n"
+                    srstS += mD["rS"] + "\n"
+                    stxtS += mD["tS"] + "\n"
+                    print(mD["uS"])  # STDOUT - compare table
+                    continue
+            if "_[" in slS:  # ------------------------------ tags / blocks
+                if "_[[" in slS:
+                    slL = slS.split("_[[")
+                    lineL = slL[1].split("]]")
+                    lineS = lineL[1]
+                    tagS = lineL[0]
+                    if tagS in tagL:
+                        # print(f"{tagS=}")
+                        self.logger.info(f"tag : _[[{tagS}]]")
+                        blockS = ""
+                        blockB = True
+                        blockS += lineS + "\n"
+                    continue
+                else:
+                    s1L = slS.split("_[")
+                    s2L = s1L[1].split("]")
+                    lineL = [s1L[0]] + s2L[1:]
+                    if "_[#]" in slS:  # endnote link
+                        cI = lD["noteI"] + 1
+                        lD["noteI"] = cI
+                        ftnoteS = self.seclinkS + "-" + str(cI)
+                        lineS = f"""{s1L[0]} `{ftnoteS}`_\\ {s2L[1:][0]}"""
+                        linexS = f"""{s1L[0]}[{ftnoteS}]{s2L[1:][0]}"""
+                        sutfS += linexS + "\n"
+                        srstS += lineS + "\n"
+                        stxtS += linexS + "\n"
+                        continue
+                    tagS = s2L[0]
+                    if tagS in tagL:  # check tag list
+                        # print(f"{tagS=}")
+                        self.logger.info(f"tag : _[{tagS}]")
+                        tC = rvtag.Tag(fD, lD, rivtD, rivL, lineL)
+                        if tagS[0] != "[":  # line tag
+                            mD, lD = tC.taglx(tagS)
+                            sutfS += mD["uS"] + "\n"
+                            srstS += mD["rS"] + "\n"
+                            stxtS += mD["tS"] + "\n"
+                            print(mD["uS"])  # STDOUT- tagged line
+                            continue
+            if slS.strip()[0:1] == "|":  # ---------------------- commands
+                parL = slS.strip()[1:].split("|")
+                cmdS = parL[0].strip()
+                self.logger.info(f"command : {cmdS}")
+                # print(cmdS, pthS, parS)
+                if cmdS in cmdL:  # verify scope
+                    cmC = rvcmd.Cmd(
+                        self.tyS, fD, lD, rivtD, rivL, parL, vardescD
+                    )
+                    mD = cmC.cmdx(cmdS)
+                    lD, rivL, rivtD = (mD["lD"], mD["rivL"], mD["rivtD"])
+                    sutfS += mD["uS"] + "\n"
+                    srstS += mD["rS"] + "\n"
+                    stxtS += mD["tS"] + "\n"
+                    print(mD["uS"])  # STDOUT - command
+                    continue
+            else:  # everything else - STDOUT - raw line
+                if self.tyS == "I":
+                    slS = self.remove_aster(slS)
+                textencS = textwrap.fill(slS, width=lD["widthI"])
+                print(textencS, flush=True)  # STDOUT - raw line
+                sutfS += textwrap.fill(slS, width=lD["widthI"]) + "\n"
+                srstS += slS + "\n"
+                stxtS += textwrap.fill(slS, width=lD["widthI"]) + "\n"
+
+        # export values file to vDss-#.csv where # is section number
+        if self.tyS == "V" and len(rivL) > 0:
+            fileS = lD["valprfx"] + str(lD["secnumI"]) + ".csv"
+            fileP = Path(fD["storeP"], "data", fileS)
+            with open(fileP, "w") as file1:
+                file1.write("\n".join(rivL))
+
+        return sutfS, stxtS, srstS, fD, lD, rivtD
+        # endregion

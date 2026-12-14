@@ -1,0 +1,382 @@
+import csv
+import textwrap
+from pathlib import Path
+
+import docutils.parsers.rst.tableparser
+import sympy as sp
+import tabulate
+from fastcore.utils import store_attr
+from numpy import *
+from sympy.abc import _clash2
+
+tabulate.PRESERVE_WHITESPACE = True
+
+
+class Tag:
+    """formats lines and blocks of text
+
+    Methods:
+        taglx(tagS): formats line
+        tagbx(tagS): formats block
+    """
+
+    def __init__(self, fD, lD, rivtD, rivL, strL):
+        """tags object
+
+        Args:
+            fD (dict): fDer dictionary
+            lD (dict): label dictionary
+            rivD (dict): values dictionary
+            rivL (list): values list for export
+            strLS (str): line or block string to format
+        Vars:
+            uS (str): utf string
+            rS (str): rst string
+
+        """
+        store_attr()
+        sp.init_printing(use_unicode=True)
+        # sp.init_printing()
+        self.strL = strL
+        self.fD = fD
+        self.lD = lD
+        self.rivtD = rivtD
+        self.rivL = rivL
+        self.wI = int(self.lD["widthI"])
+
+    def taglx(self, tagS):
+        """formats a line
+
+         API         Syntax                         Description (output types)
+        ------- ---------------------------------------- --------------------------------
+         I          **text text**                        bold words
+         I           *text text*                         italic words
+         I,V      text  _[C]                             bold center text (all)
+         I,V      text  _[R]                             bold center text (all)
+         I,V      text  _[B]                             bold text (pdf, html)
+         I,V      math  _[L]                             format LaTeX math (pdf, html)
+         I,V      math  _[M]                             format ASCII math (all)
+         I,V      title _[T]                             table number and title (all)
+         I,V      text  _[#] text                        number endnote (all)
+         I,V      text  _[V] var_name | text             variable substitution (all)
+         I,V      text  _[G] term link | text            link term to glossary (all)
+         I,V      text  _[D] label,filename | text       variable substitution (all)
+         I,V      text  _[S] label, section link | text  link to section in report (all)
+         I,V      text  _[U] label, external link | text external url link (all)
+         all      ## text                                non-printing comment
+
+         Args:
+             tagS (str):  tag symbol
+         Returns:
+             uS, r2S, rS, fD, lD, rivD, rivL
+        """
+        cmdS = "l" + tagS[0]
+        wI = int(self.lD["widthI"])
+        lineS = self.strL[0].strip()
+        lineL = self.strL
+        # region
+
+        if cmdS == "lC":
+            """bold center text"""
+
+            uS = tS = lineS.center(wI) + "\n"
+            rS = lS = "\n.. rst-class:: align-center\n\n**" + lineS + "**\n"
+
+        elif cmdS == "lR":
+            """right justify line"""
+
+            uS = tS = lineS.rjust(wI) + "\n"
+            rS = lS = "\n.. rst-class:: align-right\n\n   " + lineS + "\n"
+
+        elif cmdS == "lB":
+            """bold text"""
+
+            uS = tS = lineS + "\n\n"
+            rS = lS = "**" + lineS.strip() + "**" + "\n\n"
+
+        elif cmdS == "lS":
+            """format section link"""
+
+            txt1 = lineL[0]
+            txt2 = lineL[1].split("|")[0].strip()
+            txt3 = lineL[1].split("|")[1].strip()
+            txt2a = txt2.split(",")[0].strip()
+            txt2b = "<" + txt2.split(",")[1].strip() + ">"
+            uS = tS = f"{txt1} {txt2a} [ref: {txt2b}] {txt3}"
+            rS = lS = f"{txt1} **<** :ref:`{txt2a} {txt2b}` **>** {txt3}"
+
+        elif cmdS == "lG":
+            """format glossary term link"""
+
+            lineL = lineS.split(",")
+            uS = tS = lineL[0] + ": " + lineL[1]
+            rS = ".. _" + lineL[0] + ": " + lineL[1]
+            lS = ".. _" + lineL[0] + ": " + lineL[1]
+
+        elif cmdS == "lU":
+            """url link"""
+            # print(lineL)
+            txt1 = lineL[0]
+            txt2 = lineL[1].split("|")[0].strip()
+            txt3 = lineL[1].split("|")[1].strip()
+            txt2a = txt2.split(",")[0].strip()
+            txt2b = txt2.split(",")[1].strip()
+            uS = tS = f"{txt1} {txt2a} {txt2b} {txt3}".strip()
+            rS = lS = f"{txt1} `{txt2a} <{txt2b}>`_ {txt3}".strip()
+
+        elif cmdS == "lD":
+            """download link"""
+
+            lineL = lineS.split(",")
+            uS = tS = lineL[0] + ": " + lineL[1]
+            rS = ".. _" + lineL[0] + ": " + lineL[1]
+            lS = ".. _" + lineL[0] + ": " + lineL[1]
+
+        elif cmdS == "lM":
+            """format sympy"""
+
+            self.enumI = int(self.lD["equI"])
+            self.enumI += 1
+            self.lD["equI"] = self.enumI
+            secnumS = str(self.lD["secnumI"])
+            self.enumS = secnumS + "." + str(self.enumI)
+            spS = lineL[0].strip()
+            refS = lineL[1]
+            if "=" in spS:
+                spL = spS.split("=", maxsplit=1)
+                sp1S = spL[0]
+                spS = "Eq(" + sp1S + ",(" + spL[1] + "))"
+            eq1S = sp.pretty(sp.sympify(spS, _clash2, evaluate=False))
+            # text
+            eqxS = textwrap.indent(eq1S, chr(9474) + "     ")
+            toptS = chr(9484) + "  Eq-" + self.enumS + " | " + lineL[1] + "\n"
+            eqtS = toptS + chr(9474) + "\n" + eqxS + "\n" + chr(9492) + "\n"
+            # rest
+            spaS = "\n|\n"
+            eq1S = textwrap.indent(eq1S, "           ")
+            erS = "\n**Eq." + self.enumS + ":**" + refS + "\n"
+            eqrS = spaS + erS + "\n.. code-block:: text \n\n" + eq1S + "\n\n"
+            uS = tS = eqtS + "\n"
+            rS = eqrS + "\n\n"
+            lS = ""
+
+        elif cmdS == "lL":
+            """format latex math"""
+
+            self.enumI = int(self.lD["equI"])
+            self.enumI += 1
+            self.lD["equI"] = self.enumI
+            secnumS = str(self.lD["secnumI"])
+            self.enumS = secnumS + "." + str(self.enumI)
+            eS = "\nEq." + self.enumS + "\n"
+            ebS = "\n**Eq." + self.enumS + "**\n\n"
+            labellnS = eS + r"[LaTeX] " + lineS.strip()
+            indlineS = textwrap.indent(lineS.strip(), "     ")
+            uS = tS = labellnS + "\n"
+            rS = (
+                ebS
+                + "\n.. container:: math-block \n\n"
+                + "    .. math:: \n\n"
+                + "    "
+                + indlineS
+                + "\n\n"
+            )
+            lS = ""
+
+        elif cmdS == "lT":
+            """label and number table"""
+
+            tnumI = int(self.lD["tableI"])
+            self.lD["tableI"] = tnumI + 1
+            secnumS = str(self.lD["secnumI"])
+            fillS = secnumS + "." + str(tnumI)
+            uS = tS = "\nTable " + fillS + ": " + lineS
+            rS = "\n**Table " + fillS + "**: " + lineS + "\n\n"
+            lS = "\n**Table " + fillS + "**: " + lineS + "\n\n"
+
+        # endregion
+        mD = {
+            "uS": uS,
+            "tS": tS,
+            "rS": rS,
+            "lS": lS,
+        }
+        return mD, self.lD
+
+    def tagbx(self, tagS):
+        """formats a block
+
+         API         Syntax                    Description (output types)
+        --------- ------------------------ -------------------------------------
+        V           _[[ARGS]]               argument dictionary for function
+        I,V         _[[TABLE]]              format inline rst and write to csv
+        I,V         _[[ENDNOTES]]           list footnote references in order
+        I,V         _[[TEXT]]               insert text from fileand format
+        I,V         _[[WRITE]]              write text block to rvsrc/data
+        all         _[[END]]                end block indicator
+
+        Args:
+            tagS (str): characters of tag symbol with leading "_[" stripped
+        Returns:
+            uS, r2S, rS, fD, lD, rivD, rivL
+        """
+        # region
+        cmdS = "b" + tagS[0:4]
+        lineS = self.strL[0].strip()
+
+        if cmdS == "bSHEL":
+            """shell blocki"""
+
+            tnumI = int(self.lD["tableI"])
+            self.lD["tableI"] = tnumI + 1
+            fillS = str(tnumI)
+            self.uS = "\nTable " + str(tnumI) + ": " + lineS
+            self.r2S = "\n**Table " + fillS + "**: " + lineS + "\n"
+            self.rS = "\n**Table " + fillS + "**: " + lineS + "\n"
+
+        elif cmdS == "bTABL":
+            """table block"""
+            # region
+            blkL = (self.strL).split("\n", 1)
+            tnumI = int(self.lD["tableI"])
+            fileS = "t" + self.lD["docnumS"][2:] + str(tnumI) + ".csv"
+            self.lD["tableI"] = tnumI + 1
+            secnumS = str(self.lD["secnumI"])
+            fillS = secnumS + "." + str(tnumI)
+            titleS = blkL[0].strip() + " (stored: " + fileS + ")"
+            spS = "\n|\n\n"
+            uS = tS = "Table " + fillS + ": " + titleS + "\n" + blkL[1]
+            rS = f"""{spS}**Table {fillS}:** {titleS} \n\n{blkL[1]}"""
+            lS = "**Table " + fillS + "**: " + titleS + "\n\n" + blkL[1]
+
+            hdatS, bdatS = self.parse_simple_rst_table(blkL[1])
+            rstL = hdatS + bdatS
+            pathP = Path(self.fD["storeP"], fileS)
+            with open(str(pathP), mode="w", newline="") as f1:
+                wfile = csv.writer(f1)
+                wfile.writerows(rstL)
+
+        elif cmdS == "bARGS":
+            """argument block"""
+            # region
+            blkL = (self.strL).split("\n", 1)
+            parS = blkL[0].strip()
+            varS = parS.split("|")[0].strip()
+            untS = parS.split("|")[1].strip()
+            self.lD["unit_note"] = untS
+            argS = blkL[1].strip()
+            argwS = textwrap.indent(argS, "    ")
+            borderS = "    " + 75 * "="
+            kwargD = {}
+            for line in argS.splitlines():
+                clean_line = line.split("#")[0].strip()
+                if not clean_line:
+                    continue
+                if "=" in clean_line:
+                    key, value = clean_line.split("=", 1)
+                    kwargD[key.strip()] = value.strip()
+            self.rivtD[varS] = kwargD
+            for key, value in kwargD.items():
+                self.rivtD[varS][key] = eval(value)
+            self.lD["argsname"] = varS
+            intS = f"    Function Arguments Dictionary : {varS} ({untS})\n{borderS}\n{argwS}\n{borderS}\n"
+            inrS = f".. code-block:: text \n\n    Function Arguments Dictionary : {varS} ({untS})\n{borderS}\n{argwS}\n{borderS}"
+            uS = tS = intS + "\n"
+            rS = inrS + "\n"
+            lS = ""
+            # endregion
+
+        elif cmdS == "bENDN":
+            """endnote block"""
+            r1L = (self.strL).split("\n")
+            r2L = []
+            for ln in r1L:
+                ln = ln.strip()
+                if len(ln) == 0:
+                    ln = "\n\n"
+                r2L.append(ln)
+            r2S = "".join(r2L)
+            groups = r2S.split("\n\n")
+            result = [group.replace("\n", " ") for group in groups]
+            wI = self.lD["widthI"]
+            fnI = 0
+            erS = "\n" + "-" * 30 + "\n"
+            euS = "\n" + "-" * 80 + "\n\n"
+            uS = euS
+            rS = erS
+            for ln in result:
+                if len(ln.strip()) == 0:
+                    continue
+                fnI += 1
+                ftnoteS = (
+                    self.lD["divS"]
+                    + "."
+                    + str(self.lD["sdivI"])
+                    + "."
+                    + str(fnI)
+                )
+                lS = ln.strip() + "\n"
+                euS = f"[{ftnoteS}] {lS}\n\n"
+                euS = textwrap.fill(euS, width=wI) + "\n\n"
+                lS = textwrap.indent(lS, " " * 4)
+                erS = "\n\n" + f".. _[{ftnoteS}]-{fnI}:"
+                erS = erS + f"\n\n `[{ftnoteS}]`_\\-{fnI} \n{lS}\n\n\n"
+                uS += euS
+                rS += erS
+            tS = uS
+            lS = ""
+
+        elif cmdS == "bWRIT":
+            "write block to file"
+            blkL = (self.strL).split("\n", 1)
+            parS = blkL[0].strip()
+            try:
+                strS = "\n".join(blkL)
+                subS = eval(f"f'''{strS}'''", globals(), self.rivtD)
+            except (
+                SyntaxError,
+                NameError,
+                KeyError,
+                AttributeError,
+                TypeError,
+                ValueError,
+            ):
+                subS = strS
+            writeP = Path(self.lD["reptP"], "scripts", parS)
+            with open(writeP, "w") as f2:
+                f2.write(subS)
+            print(f"File written to: {writeP}")
+
+        mD = {
+            "uS": uS,
+            "rS": rS,
+            "tS": tS,
+            "lS": lS,
+        }
+
+        return mD, self.lD, self.rivtD
+
+    def parse_simple_rst_table(self, table_text):
+        # Prepare the input for docutils
+        lines = docutils.statemachine.StringList(
+            table_text.strip().splitlines()
+        )
+
+        # Initialize the parser
+        parser = docutils.parsers.rst.tableparser.SimpleTableParser()
+
+        # Parse into a tuple: (column_widths, header_rows, body_rows)
+        # The header and body rows are lists of cells (each cell is a list of lines)
+        _col_widths, headers, body = parser.parse(lines)
+
+        # helper to clean up cell content
+        def clean(cell):
+            return " ".join(line.strip() for line in cell[3]).strip()
+
+        # Process headers
+        header_data = [[clean(cell) for cell in row] for row in headers]
+
+        # Process body
+        body_data = [[clean(cell) for cell in row] for row in body]
+
+        return header_data, body_data
