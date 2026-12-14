@@ -1,5 +1,11 @@
+
+.. image:: ./rivlogo2.png
+   :width: 200px
+
+
 rivtlib
 ==========
+
 
 .. _rivtlib: https://pypi.org/project/rivtlib
 .. _rivtlib source: https://github.com/rivt-info/rivtStudio/releases/latest
@@ -21,20 +27,20 @@ portable zip file. and incorporates three portable, open source components. See
 
 **rivt Distributions**
 
-==================================================== ===========================
-`rivt-win64-m-mi-p.exe <https://rivtzip.dev>`_            Win64 distribution
-`rivt-macos-m-mi-p.tar.gz <https://rivtzip.dev>`_         macOS distribution
-`rivt-linux-m-mi-p.tar.gz <https://rivtzip.dev>`_         Linux distribution
-==================================================== ===========================
+===================================================== ===========================
+`rivt-win64-ma-mi-pa.exe <https://rivtzip.dev>`_            Win64 distribution
+`rivt-macos-ma-mi-pa.tar.gz <https://rivtzip.dev>`_         macOS distribution
+`rivt-linux-ma-mi-pa.tar.gz <https://rivtzip.dev>`_         Linux distribution
+===================================================== ===========================
 
 **rivt Components**
 
-=======================   ======================================================
+=======================  ======================================================
 `rivtlib`_                   Python package, similar to the *Matlab* runtime
 `rivtlib source`_            Source code onGitHub
 `Miniconda`_                 Python distribution with engineering libraries
 `VSCodium`_                  IDE with rivt profile and extensions
-=======================   ======================================================
+=======================  ======================================================
 
 A **rivt project** may contain **report** and **handbook folders**. A report
 folder produces a text, PDF or HTML report from one or more **rivt files**. A
