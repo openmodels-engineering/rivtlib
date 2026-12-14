@@ -20,13 +20,17 @@ document (**doc**). It is distributed as an open source, cross-platform,
 portable zip file. and incorporates three portable, open source components. See
 <https://rivt.info> for more information.
 
-**rivt Distributions**
+<p align="center"><b>rivt Distributions</b></p>
+
+<div align="center">
 
 | Distribution | Platform |
 |---|---|
 | [rivt-win64-ma-mi-pa.exe](https://rivtzip.dev) | Win64 distribution |
 | [rivt-macos-ma-mi-pa.tar.gz](https://rivtzip.dev) | macOS distribution |
 | [rivt-linux-ma-mi-pa.tar.gz](https://rivtzip.dev) | Linux distribution |
+
+</div>
 
 **rivt Components**
 
