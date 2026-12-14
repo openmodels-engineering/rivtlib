@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./rivlogo2.png" width="175" alt="rivt logo">
+  <img src="./rivtpy3b.png" width="150" alt="rivt logo">
 </p>
 
 # rivtlib
@@ -13,12 +13,12 @@
 runtime for **rivt**. It is distributed under the MIT license.
 
 **rivt** is a portable desktop program for writing and sharing engineering
-documents and their sources. Similar to *Matlab* and *MathCad* it processes
-text, images, tables, equations and functions into formatted output. It
-processes a **rivt file** (.py) and outputs a text, PDF or HTML
-document (**doc**). It is distributed as an open source, cross-platform,
-portable zip file. and incorporates three portable, open source components. See
-<https://rivt.info> for more information.
+documents and their sources. See <https://rivt.info> for more information.
+Similar to *Matlab* and *MathCad* it processes text, images, tables, equations
+and functions into formatted output. A **rivt file** (.py) is the input document
+that outputs a text, PDF or HTML document (**doc**). It is distributed as an
+open source, cross-platform, portable zip file that incorporates three primary,
+open source components. 
 
 <p align="center"><b>rivt Distributions</b></p>
 
