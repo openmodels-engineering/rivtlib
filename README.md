@@ -32,7 +32,9 @@ portable zip file. and incorporates three portable, open source components. See
 
 </div>
 
-**rivt Components**
+<p align="center"><b>rivt Components</b></p>
+
+<div align="center">
 
 | Component | Description |
 |---|---|
@@ -40,6 +42,8 @@ portable zip file. and incorporates three portable, open source components. See
 | [rivtlib source] | Source code onGitHub |
 | [Miniconda] | Python distribution with engineering libraries |
 | [VSCodium] | IDE with rivt profile and extensions |
+
+</div>
 
 A **rivt project** may contain **report** and **handbook folders**. A report
 folder produces a text, PDF or HTML report from one or more **rivt files**. A
