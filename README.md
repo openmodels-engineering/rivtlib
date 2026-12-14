@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./rivtpy3b.png" width="150" alt="rivt logo">
+  <img src="./rivtpy3b.png" width="175" alt="rivt logo">
 </p>
 
 # rivtlib
@@ -10,7 +10,7 @@
 [VSCodium]: https://vscodium.com/
 
 **rivtlib** is a Python package that provides the
-runtime for **rivt**. It is distributed under the MIT license.
+**rivt** runtime. It is distributed under the MIT license.
 
 **rivt** is a portable desktop program for writing and sharing engineering
 documents and their sources. See <https://rivt.info> for more information.
