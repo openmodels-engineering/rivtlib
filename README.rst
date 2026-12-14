@@ -1,6 +1,7 @@
 
 .. image:: ./rivlogo2.png
-   :width: 200px
+   :width: 175px
+   :align: center
 
 
 rivtlib
