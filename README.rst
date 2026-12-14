@@ -1,7 +1,8 @@
 
-.. image:: ./rivlogo2.png
+.. figure:: ./rivlogo2.png
    :width: 175px
    :align: center
+   :alt: rivt logo
 
 
 rivtlib
