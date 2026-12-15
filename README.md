@@ -51,6 +51,11 @@ open source components.
 
 </div>
 
+
+<hr>
+
+**rivt Project** Folder
+
 <p align="center"><b>rivt Sources</b></p>
 
 <div align="center">
@@ -64,7 +69,6 @@ open source components.
 
 </div>
 
-**rivt Project** Folder
 
 A **rivt project** contains **report**, **handbook** and **tool** folders. The
 minumum project is a report folder with a single rivt file. Multiple reports,
