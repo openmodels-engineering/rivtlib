@@ -52,9 +52,10 @@ open source components.
 </div>
 
 
-<hr>
 
 **rivt Project** Folder
+
+<hr>
 
 <p align="center"><b>rivt Sources</b></p>
 
