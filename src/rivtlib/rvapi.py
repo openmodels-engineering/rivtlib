@@ -56,25 +56,35 @@ from importlib.metadata import version
 from pathlib import Path
 
 import __main__
-
 import rivtlib.rvunits as rvunit
 from rivtlib import rvdoc, rvparse, rvshell, rvtext
 
-# Get the current working directory as a Path object
-reptT = Path(sys.argv[0]).resolve()
-reptP = reptT.parent
-# print(main_file_path)
-#projP = os.getcwd()
-# Get the parent directory (one level up)
-# reptP = projP.parent
-print(f"Current working directory: {reptP}")
-try:
-    rivtN = os.path.basename(__main__.__file__)
-    print(f"Rivt file name: {rivtN}")
-except AttributeError:
-    rivtN = os.path.basename(__main__.__name__)
-    print(f"Rivt file name error: {rivtN}")
+# Strip trailing '# run_to: ...' comment arguments injected by VS Code's ipython extension
+if "#" in sys.argv:
+    sys.argv = sys.argv[: sys.argv.index("#")]
 
+# Detect if running via VS Code's ipython extension temp file (code.py)
+raw_target = Path(getattr(__main__, "__file__", sys.argv[0])).resolve()
+
+if raw_target.name == "code.py" and ".vscode" in raw_target.parts:
+    # Search workspace root and subfolders for the active rvDss-*.py file
+    matches = sorted(
+        Path(os.getcwd()).resolve().rglob("rv[A-Z0-9][0-9][0-9]-*.py")
+    )
+    if matches:
+        reptP = matches[0].parent
+        rivtN = matches[0].name
+    else:
+        reptP = Path(os.getcwd()).resolve()
+        rivtN = "rv000-interactive.py"
+else:
+    reptP = raw_target.parent
+    rivtN = raw_target.name
+
+print(f"Current working directory: {reptP}")
+print(f"Rivt file name: {rivtN}")
+
+# 3. Validate the rivt filename pattern
 if fnmatch.fnmatch(rivtN, "rv[A-Z0-9][0-9][0-9]-*.py"):
     pass
 else:
@@ -83,6 +93,8 @@ else:
     print("""where D is an alpha-numeric division label""")
     print("""and ss is a two-digit subdivision integer""")
     sys.exit()
+
+
 args = ""
 parser = argparse.ArgumentParser(description="Example script")
 parser.add_argument("-t", "--typepub", default="---", help="publication type")
@@ -154,7 +166,7 @@ verS = f"rivtlib version: {package_version}"
 logger = logging.getLogger(__name__)
 logger.info("Doc start")
 logger.info(verS)
-with open(rivtT, "r") as f2:
+with open(rivtT) as f2:
     rivtS = f2.read()
 with open(bakT, "w") as f3:
     f3.write(rivtS)
@@ -228,7 +240,7 @@ lD2 = {
 lD = lD1 | lD2
 # settings from rivt file comment settings
 lnL = []
-with open(rivtT, "r") as f1:
+with open(rivtT) as f1:
     rivtL = f1.readlines()
 for lnS in rivtL:
     if lnS[0:4] == "# rv":
@@ -317,25 +329,57 @@ def doc_parse(rS, tyS, tagL, cmdL):
 
 
 def R(rS):
-    """Run API - run shell commands
+    """Run API - run scripts
 
     Args:
         rS (str): rivt string
     """
-    global dutfS, dtxtS, drstS, fD, lD
-
-    cmdL = [
-        "COPY",  # copy file from source to target
-        "SHELL",  # execute shell command
+    global dutfS, dtxtS, drstS, fD, lD, rivtD
+    typeL = [
+        "PYTHON",  # execute python code block in section namespace
+        "RUBY",  # execute ruby code block
+        "LATEX",  # execute latex code block
+        "SPHINX",  # execute sphinx code block
+        "RST",  # process and insert restructured text
+        "HTML",  # process and insert html block
+        "text",  # format literal
+        "boldn",  # insert bold text with indent
+        "italicn",  # insert italic text with indent
+        "wrapn",  # wrap with indent
+        "python",  # print python code block
+        "ruby",  # print ruby code block
     ]
-
-    tagbL = [
-        "WRITE",  # write text block to rvsrc/data
-    ]
-    tagL = tagbL
-    sutfS, stxtS, srstS = doc_parse(rS, "R", tagL, cmdL)
+    tagL = []
+    cmdL = []
+    hS = rS.split("\n", 1)[0]
+    hL = hS.split("|")
     r1S = rS.split("\n", 1)[1]
-    uS, tS, rS = rvshell.run_shell(r1S, lD, fD, rivtD)
+    sutfS, stxtS, srstS = doc_parse(rS, "T", tagL, cmdL)
+    fileS = ""
+    r2S = ""
+    # override section header typeS from rvparse
+    try:
+        fileS = hL[2].strip()
+        fileP = Path(srcP, "scripts", fileS)
+        with open(fileP, encoding="utf-8") as f1:
+            r2S = f1.read()
+    except IndexError, OSError, TypeError, ValueError:
+        r2S = ""
+    try:
+        typeS = hL[3].strip()
+        if typeS.rstrip(string.digits) in typeL:
+            lD["rvtypeS"] = typeS
+        else:
+            print(
+                f"\033[31m{typeS} is not a valid type for rv.R() - type reset to 'text'\033[0m"
+            )
+            typeS = "text"
+    except IndexError, TypeError, ValueError:
+        typeS = "text"
+    uS, tS, rS, lS, rivtD = rvtext.format_text(
+        typeS, r1S, r2S, fileS, lD, fD, rivtD
+    )
+    print(uS + "\n")
     sutfS += uS
     stxtS += tS
     srstS += rS
@@ -416,61 +460,25 @@ def V(rS):
 
 
 def T(rS):
-    """Text API - read and process scripts
+    """Task API - run shell scripts
 
     Args:
         rS (str): rivt string
     """
-    global dutfS, dtxtS, drstS, fD, lD, rivtD
-    typeL = [
-        "bold",  # bold text with indent
-        "endnote",  # list of endnotes in order
-        "indent",  # format literal with indent
-        "italic",  # italic text with indent
-        "note",  # note in box
-        "rst",  # format restructured text
-        "text",  # format literal
-        "wrap",  # wrap with indent
-        "latex",  # include in pdf
-        "html",  # include in html
-        "latex",  # requires texlive cli
-        "mermaid",  # requires mermaid cli
-        "dot",  # requires graphviz cli
-        "python",  # print python code block
-        "PYTHON",  # execute python code block
-        "subpython",  # substitute into python code block
+    global dutfS, dtxtS, drstS, fD, lD
+
+    cmdL = [
+        "COPY",  # copy file from source to target
+        "SHELL",  # execute shell command
     ]
-    tagL = []
-    cmdL = []
-    hS = rS.split("\n", 1)[0]
-    hL = hS.split("|")
+
+    tagbL = [
+        "WRITE",  # write text block to rvsrc/data
+    ]
+    tagL = tagbL
+    sutfS, stxtS, srstS = doc_parse(rS, "R", tagL, cmdL)
     r1S = rS.split("\n", 1)[1]
-    sutfS, stxtS, srstS = doc_parse(rS, "T", tagL, cmdL)
-    fileS = ""
-    r2S = ""
-    # override section header typeS from rvparse
-    try:
-        fileS = hL[2].strip()
-        fileP = Path(srcP, "scripts", fileS)
-        with open(fileP, "r", encoding="utf-8") as f1:
-            r2S = f1.read()
-    except IndexError, OSError, TypeError, ValueError:
-        r2S = ""
-    try:
-        typeS = hL[3].strip()
-        if typeS.rstrip(string.digits) in typeL:
-            lD["rvtypeS"] = typeS
-        else:
-            print(
-                f"\033[31m{typeS} is not a valid type for rv.T() - type reset to 'text'\033[0m"
-            )
-            typeS = "text"
-    except IndexError, TypeError, ValueError:
-        typeS = "text"
-    uS, tS, rS, lS, rivtD = rvtext.format_text(
-        typeS, r1S, r2S, fileS, lD, fD, rivtD
-    )
-    print(uS + "\n")
+    uS, tS, rS = rvshell.run_shell(r1S, lD, fD, rivtD)
     sutfS += uS
     stxtS += tS
     srstS += rS

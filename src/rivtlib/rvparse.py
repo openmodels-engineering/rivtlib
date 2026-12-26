@@ -11,9 +11,10 @@ import warnings
 from io import StringIO
 from pathlib import Path
 
-import __main__
 import tabulate
 from fastcore.utils import store_attr
+
+import __main__
 
 from . import rvcmd, rvtag
 
@@ -133,10 +134,10 @@ class Rst:
         snumrS = f"**{divS}.{sdivS}{snS}{addtgS}**"
         headS = snumS + " | " + sectitleS
         head1S = snumrS + " | " + sectitleS
-        bordrS = lD["widthI"] * "-" + "\n"
-        bordrdS = lD["widthI"] * "=" + "\n"
-        bordr1S = lD["widthI"] * "=" + "\n"
-        bordr2S = lD["widthI"] * "." + "\n"
+        bordrS = lD["widthI"] * "-"
+        bordrdS = lD["widthI"] * "="
+        bordr1S = lD["widthI"] * "="
+        # bordr2S = lD["widthI"] * "." + "\n"
         if secnumI == 1:
             bordrS = bordrdS
         file_path = str(fD["rivtT"])  # insert interactive link in terminal
@@ -157,17 +158,20 @@ class Rst:
         self.stxtS = stxtS  # text doc
         self.srstS = srstS  # rst2pdf doc
         self.logger.info("SECTION " + snumS + " - type " + tyS)
+
         # preprocess  section
         self.spL = []
         for slS in rsL[1:]:
-            if len(slS) < 5:  # blank line to new line
+            if slS.strip() == "":  # blank line to new line
                 slS = " \n"
+                # print(slS)
                 self.spL.append(slS)
                 continue
             elif "##" in slS[:8]:  # skip comment line
                 continue
             else:
-                self.spL.append(slS[4:])  # preprocessed list
+                # print(slS[4:])
+                self.spL.append(slS[4:])  # strip indent
         # endregion
 
     def prt_tabl(self, tabL):

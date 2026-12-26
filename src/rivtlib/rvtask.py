@@ -10,7 +10,7 @@ def run_shell(rshS, lD, fD, rivtD):
     uS = tS = rS = lS = ""
     blkB = False
     blkS = ""
-    rsL = rshS.split("\n")
+    rsL = rshS.split("\n")``
     for lS in rsL:
         lS = lS[4:]
         if lS[:10] == "_[[WRITE]]":

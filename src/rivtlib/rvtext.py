@@ -128,7 +128,7 @@ def format_text(texttypS, blkS, fcontS, fnaS, lD, fD, rivtD):
         rS = "\n\n" + riS + "\n\n"
         lS = ""
 
-    elif "bold" in texttypS.strip():
+    elif "boldn" in texttypS.strip():
         """bold text block"""
         n = int(texttypS.split("bold")[1].strip())
         uS = tS = txtS
@@ -137,7 +137,7 @@ def format_text(texttypS, blkS, fcontS, fnaS, lD, fD, rivtD):
         rS = "\n\n" + riS + "\n\n"
         lS = ""
 
-    elif "italic" in texttypS.strip():
+    elif "italicn" in texttypS.strip():
         """italic text block"""
         n = int(texttypS.split("italic")[1].strip())
         uS = tS = txtS
@@ -240,8 +240,6 @@ def format_text(texttypS, blkS, fcontS, fnaS, lD, fD, rivtD):
             + "\n"
         )
         lS = ""
-    else:
-        pass
 
     return uS, tS, rS, lS, rivtD
 
