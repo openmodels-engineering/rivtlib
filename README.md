@@ -15,6 +15,8 @@ Links
 
 <https://rivtlib.dev> - rivtlib source code (this repo)
 
+<https://pypi.org/project/rivtlib> - rivtlib on PyPI
+
 
 rivtlib
 -------------------------------------
@@ -46,7 +48,7 @@ portable zip file that includes three open-source components.
 
 | Component | Description |
 |---|---|
-| [rivtlib] | Python package on PyPi, similar to the *MATLAB* runtime |
+| [rivtlib] | Python package on PyPI, similar to the *MATLAB* runtime |
 | [Miniconda] | Python distribution with engineering libraries |
 | [VSCodium] | IDE with rivt profile and extensions |
 
