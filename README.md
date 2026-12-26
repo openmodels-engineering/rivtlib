@@ -30,9 +30,7 @@ rivtlib
 
 
 **rivtlib** is the runtime library for **rivt**, distributed as a Python package under the 
-MIT license.
-
-**rivt** is a portable desktop desktop distribution for writing and sharing engineering
+MIT license. **rivt** is a portable desktop distribution for writing and sharing engineering
 documents and their sources. See <https://rivt.info> for more information.
 Similar to *Matlab* and *MathCad* it processes text, images, tables, equations
 and functions into formatted output. A **rivt file** (.py) is the input document
