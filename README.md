@@ -36,13 +36,14 @@ rivtlib
 [tool]: https://vscodium.com/
 
 
-**rivtlib** is the runtime library for **rivt**, distributed as a Python package under the 
+**rivtlib** is the runtime library for **rivt** and is distributed as a Python package under the 
 MIT license. **rivt** is a portable desktop distribution for writing and sharing engineering
 documents and their sources. See <https://rivt.info> for more information. Similar to 
-*MATLAB*, *Mathcad* and *ENERCALC*, **rivt** processes a **rivt file (.py)** incorporating 
-text, images, tables, equations, functions and scripts, into a formatted text, PDF or 
-HTML document (**doc**). **Docs** can be organized into reports. **rivt** is distributed 
-as an open source, cross-platform, portable zip file that incorporates three 
+*MATLAB*, *Mathcad* and *ENERCALC*, **rivt** incorporates text, images, tables, equations, 
+functions and scripts into a formatted document. In particular, **rivt** 
+processes a **rivt file (.py)** into a text, PDF or HTML document (**doc**). 
+**Docs** can then be organized into reports. **rivt** is distributed 
+as an open source, cross-platform, portable zip file that includes three 
 open-source components. 
 
 <p align="center"><b>rivt Distributions</b></p>
