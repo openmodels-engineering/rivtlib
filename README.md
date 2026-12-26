@@ -41,20 +41,9 @@ documents and their sources. See <https://rivt.info> for more information. Simil
 functions and scripts into a formatted document. In particular, **rivt** 
 processes a **rivt file (.py)** into a text, PDF or HTML document (**doc**). 
 **Docs** can then be organized into reports. **rivt** is distributed 
-as an open source, cross-platform, portable zip file that includes three 
-open-source components. 
+[here]<https://rivt.download> as an open source, cross-platform, portable zip file 
+that includes three open-source components. 
 
-<p align="center"><b>rivt Distributions</b></p>
-
-<div align="center">
-
-| Distribution | Platform |
-|---|---|
-| [rivt-win64-ma-mi-pa.exe](https://rivtzip.dev) | Win64 distribution |
-| [rivt-macos-ma-mi-pa.tar.gz](https://rivtzip.dev) | macOS distribution |
-| [rivt-linux-ma-mi-pa.tar.gz](https://rivtzip.dev) | Linux distribution |
-
-</div>
 
 <p align="center"><b>rivt Components</b></p>
 
