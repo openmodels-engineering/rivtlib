@@ -59,7 +59,6 @@ open source components.
 | Component | Description |
 |---|---|
 | [rivtlib] | Python package, similar to the *Matlab* runtime |
-| [rivtlib source] | Source code onGitHub |
 | [Miniconda] | Python distribution with engineering libraries |
 | [VSCodium] | IDE with rivt profile and extensions |
 
