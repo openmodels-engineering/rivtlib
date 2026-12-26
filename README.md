@@ -4,6 +4,7 @@ Links
 <https://rivt.info> - rivt user manual
 
 <https://rivt.download> - rivt download repos 
+
 <https://rivt.tools> - rivt-tool repos
 
 <https://openmodels.engineering> - Filter driven document and model database linked to cloud sources
@@ -29,21 +30,15 @@ rivtlib
 [VSCodium]: https://vscodium.com/
 [distributed here]: https://rivt.download
 
-[file(.py)]: https://pypi.org/project/rivtlib
-[report]: https://github.com/rivt-info/rivtStudio/releases/latest
-[handbook]: https://www.anaconda.com/docs/getting-started/concepts/anaconda-or-miniconda#miniconda
-[tool]: https://vscodium.com/
-
 
 **rivtlib** is the runtime library for **rivt** and is distributed as a Python package under the 
 MIT license. **rivt** is a portable desktop distribution for writing and sharing engineering
 documents and their sources. See <https://rivt.info> for more information. Similar to 
 *MATLAB*, *Mathcad* and *ENERCALC*, **rivt** incorporates text, images, tables, equations, 
 functions and scripts into a formatted document. In particular, **rivt** 
-processes a **rivt file (.py)** into a text, PDF or HTML document (**doc**). 
-**Docs** can then be organized into reports. **rivt** is
-[distributed here] as an open source, cross-platform, portable zip file 
-that includes three open-source components. 
+processes a **rivt file (.py)** into a text, PDF or HTML document (**doc**). **Docs** can then 
+be organized into reports. **rivt** is [distributed here] as an open source, cross-platform, 
+portable zip file that includes three open-source components. 
 
 
 <p align="center"><b>rivt Components</b></p>
@@ -64,13 +59,21 @@ that includes three open-source components.
 
 <hr>
 
+A **rivt project** contains **rivt files** and **report**, **handbook** and **tool** folders. 
+The minimum project is a report folder with a single rivt file. Multiple reports,
+handbooks and toolset folders may also be included in a single project. 
+
+**rivt files** produce a text, PDF or HTML report. **Handbook folders** topically 
+organize rivt files for addition to **report folders**. **Tool folders** contain 
+interactive stand alone tools that share files with rivt reports.
+
 <p align="center"><b>rivt Sources</b></p>
 
 <div align="center">
 
 | Source | Description |
 |---|---|
-| [file(.py)] | Each file generates and formats a rivt doc |
+| **rivtfile(.py)** | Each file generates and formats a rivt doc |
 | [report] | An organized collection of rivt docs for publication |
 | [handbook] | An organized collection of rivt files for inclusion in reports |
 | [tool] | Indpendent calculation programs that output rivt source files |
@@ -79,15 +82,10 @@ that includes three open-source components.
 
 <br>
 
-A **rivt project** contains **report**, **handbook** and **tool** folders. The
-minumum project is a report folder with a single rivt file. Multiple reports,
-handbooks and toolsets may be included in a single project. Required prefixes
+
+Required prefixes
 and names are in brackets. Underscored folders and their content are generated
 by rivt. 
-
-**rivt files** in a **report folder** produce a text, PDF or HTML report. 
-**Handbook folders** topically organize rivt files for addition 
-to **report folders**. **Tool folders** contain interactive stand alone tools.
 
 ```text
 [rivt-]Project-Label/             project folder
