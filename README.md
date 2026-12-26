@@ -29,7 +29,7 @@ rivtlib
 [tool]: https://vscodium.com/
 
 
-**rivtlib** is the runtime library for **rivt** distributed as a Python package under the 
+**rivtlib** is the runtime library for **rivt**, distributed as a Python package under the 
 MIT license.
 
 **rivt** is a portable desktop desktop distribution for writing and sharing engineering
