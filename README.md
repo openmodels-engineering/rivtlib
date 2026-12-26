@@ -10,11 +10,13 @@ Links
 <https://openmodels.engineering> - rivt and other engineering models and documents
 
 
+rivtlib
+-------------------------------------
+
 <p align="center">
   <img src="./logo1.png" width="175" alt="rivt logo">
 </p>
 
-# rivtlib
 
 [rivtlib]: https://pypi.org/project/rivtlib
 [rivtlib source]: https://github.com/rivt-info/rivtStudio/releases/latest
