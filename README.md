@@ -27,7 +27,7 @@ rivtlib
 [rivtlib source]: https://github.com/rivt-info/rivtStudio/releases/latest
 [Miniconda]: https://www.anaconda.com/docs/getting-started/concepts/anaconda-or-miniconda#miniconda
 [VSCodium]: https://vscodium.com/
-[distributed here]: https://rivt.download>
+[distributed here]: https://rivt.download
 
 [file(.py)]: https://pypi.org/project/rivtlib
 [report]: https://github.com/rivt-info/rivtStudio/releases/latest
