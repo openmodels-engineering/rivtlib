@@ -27,6 +27,7 @@ rivtlib
 [rivtlib source]: https://github.com/rivt-info/rivtStudio/releases/latest
 [Miniconda]: https://www.anaconda.com/docs/getting-started/concepts/anaconda-or-miniconda#miniconda
 [VSCodium]: https://vscodium.com/
+[here]: https://rivt.download>
 
 [file(.py)]: https://pypi.org/project/rivtlib
 [report]: https://github.com/rivt-info/rivtStudio/releases/latest
@@ -41,7 +42,7 @@ documents and their sources. See <https://rivt.info> for more information. Simil
 functions and scripts into a formatted document. In particular, **rivt** 
 processes a **rivt file (.py)** into a text, PDF or HTML document (**doc**). 
 **Docs** can then be organized into reports. **rivt** is distributed 
-[here]<https://rivt.download> as an open source, cross-platform, portable zip file 
+[here] as an open source, cross-platform, portable zip file 
 that includes three open-source components. 
 
 
