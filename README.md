@@ -1,3 +1,15 @@
+Links
+------------------------------------
+
+<https://rivt.info> - rivt user manual
+
+<https://rivtlib.dev> - rivtlib source code
+
+<https://rivt.download> - rivt downloads (this repo)
+
+<https://openmodels.engineering> - rivt and other engineering models and documents
+
+
 <p align="center">
   <img src="./logo1.png" width="175" alt="rivt logo">
 </p>
