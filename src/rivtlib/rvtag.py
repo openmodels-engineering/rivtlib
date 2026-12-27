@@ -54,7 +54,7 @@ class Tag:
          I,V      math  _[L]                             format LaTeX math (pdf, html)
          I,V      math  _[M]                             format ASCII math (all)
          I,V      title _[T]                             table number and title (all)
-         I,V      text  _[#] text                        number endnote (all)
+         I,V      text  _[N] text                        number endnote (all)
          I,V      text  _[V] var_name | text             variable substitution (all)
          I,V      text  _[G] term link | text            link term to glossary (all)
          I,V      text  _[D] label,filename | text       variable substitution (all)
@@ -99,8 +99,9 @@ class Tag:
             txt3 = lineL[1].split("|")[1].strip()
             txt2a = txt2.split(",")[0].strip()
             txt2b = "<" + txt2.split(",")[1].strip() + ">"
-            uS = tS = f"{txt1} {txt2a} [ref: {txt2b}] {txt3}"
-            rS = lS = f"{txt1} **<** :ref:`{txt2a} {txt2b}` **>** {txt3}"
+            uS = f"{txt1} {txt2a} [ref: {txt2b}] {txt3}"
+            rS = f"{txt1} **<** :ref:`{txt2a} {txt2b}` **>** {txt3}"
+            mS = f"{txt1} **<** :ref:`{txt2a} {txt2b}` **>** {txt3}"
 
         elif cmdS == "lG":
             """format glossary term link"""
@@ -187,15 +188,17 @@ class Tag:
             self.lD["tableI"] = tnumI + 1
             secnumS = str(self.lD["secnumI"])
             fillS = secnumS + "." + str(tnumI)
-            uS = tS = "\nTable " + fillS + ": " + lineS
+            uS = "\nTable " + fillS + ": " + lineS
+            tS = "\nTable " + fillS + ": " + lineS
             rS = "\n**Table " + fillS + "**: " + lineS + "\n\n"
-            lS = "\n**Table " + fillS + "**: " + lineS + "\n\n"
 
         # endregion
+
+        else:
+            pass
         mD = {
             "uS": uS,
             "tS": tS,
             "rS": rS,
-            "lS": lS,
         }
         return mD, self.lD

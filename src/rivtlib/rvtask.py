@@ -5,12 +5,19 @@ import subprocess
 import textwrap
 from pathlib import Path
 
+"""
+
+| COPY | abs src path | abs dest path | file pattern 
+| SHELL | abs file path | os, wait        
+
+"""
+
 
 def run_shell(rshS, lD, fD, rivtD):
     uS = tS = rS = lS = ""
     blkB = False
     blkS = ""
-    rsL = rshS.split("\n")``
+    rsL = rshS.split("\n")
     for lS in rsL:
         lS = lS[4:]
         if lS[:10] == "_[[WRITE]]":
@@ -69,7 +76,7 @@ def run_shell(rshS, lD, fD, rivtD):
             lcL = lS.split("|")
             cmdS = lcL[3].strip()
             srcP = Path(fD["reptP"], "rvsrc", lcL[2].strip(), cmdS)
-            cmdS = f'"{str(srcP)}"'
+            cmdS = f'"{srcP!s}"'
             try:
                 result = subprocess.run(cmdS, shell=True, check=True)
             except subprocess.CalledProcessError as e:

@@ -12,9 +12,10 @@ import warnings
 from datetime import datetime
 from pathlib import Path
 
-import __main__
 import rvdoccfg as rvd
 from fastcore.utils import store_attr
+
+import __main__
 
 
 class Cmdp:
@@ -32,6 +33,13 @@ class Cmdp:
             uS (str): utf doc string
             r2S (str): rlabpdf doc string
             rS (str): reST doc string
+
+    Command
+    --------------------------------------------------------
+    | PUBLISH | doc title | type
+    | ENDNOTES | file name | type
+    | ATTACHPDF | file name | front;back, title
+
     """
 
     def __init__(self, sS, fD, lD, dutfS, drstS, dtxtS):
@@ -121,19 +129,16 @@ class Cmdp:
 
     def cmdx(self):
         """parse commands and blocks in Doc API
-        Commands:
-            | PUBLISH | doc name; -- | text; html; pdf;
-            | ATTACHPDF | rel. path | prepend;append
 
-        Blocks:
-            _[[METADATA]]
-            _[[END]]
+        Commands:
+            | PUBLISH | doc name; -- | text or txt; html; pdf;
+            | ATTACHPDF | file name | front;back, title
+            | ENDNOTES | endnote file | newpage; --
 
         Returns:
             msgS (str): completion message
         """
         # region
-        blockB = False
         self.blockS = """"""
         self.doctitleS = " "
         uS = rS = tS = lS = ""
@@ -155,7 +160,7 @@ class Cmdp:
                         typeS = self.lD["reptypeS"]
                     else:
                         typeS = str(pL[2].strip())
-                    if typeS == "text":
+                    if typeS == "text" or typeS == "txt":
                         typeS = "txt"
                     if typeS not in ["txt", "html", "pdf", "none"]:
                         print("Doc type must be: txt, html or pdf \n")
@@ -172,23 +177,12 @@ class Cmdp:
                     obj = getattr(Cmdp, doctypeS)
                     obj(self)
                     continue
-                elif "_[[" in pS and ("_[[END]]" not in pS):  # block start
-                    bsL = pS.split("]]")
-                    tagS = bsL[0][3:].strip()
-                    if tagS == "METADATA":
-                        # print(f"{tagS=}")
-                        self.logging.info(f"block tag : {tagS}]]")
-                        self.blockS = """"""
-                        blockB = True
-                        continue
-                elif blockB and ("_[[END]]" in pS):  # block terminate
-                    if tagS == "METADATA":
-                        obj = Cmdp.metadatax
-                        obj(self)
-                        self.blockS = """"""
-                        continue
-                elif blockB:
-                    self.blockS += pS + "\n"
+                elif pS[0:13] == "| ENDNOTES |":
+                    doctypeS = "endnotesx"
+                    self.pthS = pL[1].strip()
+                    self.parS = pL[2].strip()
+                    obj = getattr(Cmdp, doctypeS)
+                    obj(self)
                     continue
                 else:  # everything else
                     pass

@@ -24,8 +24,7 @@ Comment settings (default):
 
 Globals:
     utfS (str): utf doc string
-    rs2S (str): rstpdf doc string
-    rstS (str): texpdf doc string
+    rs2S (str): rst2pdf doc string
     lD (dict): formatting parameters
     fD (dict): fDer and file paths
     rivtD (dict): calculated values
@@ -49,7 +48,6 @@ import argparse
 import fnmatch
 import logging
 import os
-import string
 import sys
 import warnings
 from importlib.metadata import version
@@ -57,7 +55,7 @@ from pathlib import Path
 
 import __main__
 import rivtlib.rvunits as rvunit
-from rivtlib import rvdoc, rvparse, rvshell, rvtext
+from rivtlib import rvdoc, rvparse, rvrun, rvtask
 
 # Strip trailing '# run_to: ...' comment arguments injected by VS Code's ipython extension
 if "#" in sys.argv:
@@ -84,7 +82,7 @@ else:
 print(f"Current working directory: {reptP}")
 print(f"Rivt file name: {rivtN}")
 
-# 3. Validate the rivt filename pattern
+# Validate the rivt filename pattern
 if fnmatch.fnmatch(rivtN, "rv[A-Z0-9][0-9][0-9]-*.py"):
     pass
 else:
@@ -94,15 +92,15 @@ else:
     print("""and ss is a two-digit subdivision integer""")
     sys.exit()
 
-
+# Command-line args
 args = ""
-parser = argparse.ArgumentParser(description="Example script")
+parser = argparse.ArgumentParser(description="command-line-args")
 parser.add_argument("-t", "--typepub", default="---", help="publication type")
 parser.add_argument("-k", "--keeprst", default="false", help="keep rst files")
 args = parser.parse_args()
 reptypeS = args.typepub
 repkeepS = args.keeprst
-# Basic paths
+# Foundation paths
 pypathS = os.path.dirname(sys.executable)
 reptPkgP = os.path.join(pypathS, "Lib", "site-packages", "rivt")
 rbaseS = rivtN.split(".")[0]
@@ -110,48 +108,60 @@ bakN = rbaseS + ".bak"
 reptpubN = rivtN.replace("rv", "rv-")
 docnumS = rbaseS[0:6]
 srcP = Path(reptP, "rvsrc")
-publicP = Path(reptP, "_rvpublic")  # not used with rivtbooks
-# Set paths and flags for report or chapter
+publicP = Path(reptP, "_rvpublic")  # not used with rvhandbk-
 # print("--------------", reptP.name)
+# Set paths and flags for chapter
 if reptP.name[0:9] == "rvhandbk-":
-    repttitle = reptP.name[9:]
     reptflagS = "chapter"
+    reptlabel = reptP.name[9:]
     pubdocP = Path(reptP.parent, "_published")
     rstdocsP = Path(reptP.parent, "_rstdocs")
-    storeP = Path(reptP.parent, "_rvstor")
-    txtdocsP = Path(pubdocP, "_txtdocs")
-    pdfpubP = Path(pubdocP, "_pdfdocs")
-    logsP = Path(storeP, "log")
+    storP = Path(reptP.parent, "_rvstor")
+    txtdocP = Path(pubdocP, "_txtdocs")
+    pdfdocP = Path(pubdocP, "_pdfdocs")
+    logsP = Path(storP, "log")
     errlogN = docnumS + "log.txt"
     errlogT = Path(logsP, errlogN)
-    bakT = Path(logsP, bakN)
     rivtT = Path(reptP, rivtN)
-    rvreadmeT = Path(reptP.parent, "README.txt")
-    docreadmeT = Path(reptP.parent, "_rvstor", docnumS + "readme.txt")
+    bakT = Path(logsP, bakN)
+    rvreadmeT = Path(reptP.parent, "README.md")
     pubreadmeT = " "
+# Set paths and flags for report
 elif reptP.name[0:9] == "rvreport-":
-    repttitle = reptP.name[9:]
+    reptlabel = reptP.name[9:]
     reptflagS = "doc"
-    publicP = Path(reptP, "_rvpublic-" + repttitle)
+    srcP = Path(reptP, "rvsrc")
+    storP = Path(reptP, "_rvstor")
+    publicP = Path(reptP, "_rvpublic-" + reptlabel)
     pubdocP = Path(reptP, "_published")
-    storeP = Path(reptP, "_rvstor")
     rstdocsP = Path(reptP, "_rstdocs")
-    pdfpubP = Path(pubdocP, "pdfdocs")
-    txtdocsP = Path(pubdocP, "txtdocs")
+    htmldocP = Path(pubdocP, "docs")
+    pdfdocP = Path(pubdocP, "pdfdocs")
+    txtdocP = Path(pubdocP, "txtdocs")
+    logsP = Path(storP, "log")
+    tempP = Path(storP, "temp")
+    datP = Path(storP, "dat")
+    imgP = Path(storP, "img")
+    dataP = Path(srcP, "data")
+    scriptP = Path(srcP, "script")
+    imageP = Path(srcP, "image")
+    attachP = Path(srcP, "attach")
     errlogN = docnumS + "log.txt"
-    logsP = Path(storeP, "log")
-    dataP = Path(storeP, "data")
-    scriptsP = Path(storeP, "script")
     errlogT = Path(logsP, errlogN)
-    bakT = Path(logsP, bakN)
     rivtT = Path(reptP, rivtN)
-    rvreadmeT = Path(reptP.parent, "README.txt")
-    docreadmeT = Path(reptP, "_published", "readme", docnumS + "readme.txt")
-    pubreadmeT = Path(publicP, "README.txt")
+    bakT = Path(logsP, bakN)
+    docreadmeT = Path(reptP, "README.md")
+    rvreadmeT = Path(reptP.parent, "README.md")
+    pubreadmeT = Path(publicP, "README.md")
 else:
-    raise ValueError(f"Unknown report folder type: {reptP.name}")
+    print("""
+    folder name must be either of: 
+    rvreport-anyname
+    rvhandbk-anyname
+    """)
+    raise ValueError(f"Unknown report or handbook folder: {reptP.name}")
 
-print("-----------------------", reptflagS)
+print("----------------------------------", reptflagS)
 # logs and backups
 warnings.filterwarnings("ignore")
 logging.basicConfig(
@@ -166,41 +176,40 @@ verS = f"rivtlib version: {package_version}"
 logger = logging.getLogger(__name__)
 logger.info("Doc start")
 logger.info(verS)
-with open(rivtT) as f2:
+with open(rivtT, encoding="utf-8") as f2:
     rivtS = f2.read()
-with open(bakT, "w") as f3:
+with open(bakT, "w", encoding="utf-8") as f3:
     f3.write(rivtS)
 logger.info(f"""rivt backup : {bakT}""")
 # region - folder and label dictionaries
 vdescD = {}
-rivtD = {}
+rivtD = {}  # rivt values dictionary
 rvunitD = vars(rvunit)
 rivtD = rivtD | rvunitD  # add units to dictionary
 metaD = {}  # metadata
 fD = {
     "rivtN": rivtN,  # file name
-    "rivtT": rivtT,  # full path name
-    "reptP": reptP,
     "rbaseS": rbaseS,  # file base name
-    "errlogT": errlogT,
-    "bakT": bakT,
+    "rivtT": rivtT,  # full path to rivt file
+    "reptP": reptP,  # full path to report folder
+    "errlogT": errlogT,  # error log path
+    "bakT": bakT,  # backup path
+    "pdfN": rbaseS + ".pdf",  # pdf file name
+    "rvreadmeT": rvreadmeT,  # markdown readme path
+    "pubreadmeT": pubreadmeT,  # public readme path
+    "docreadmeT": docreadmeT,  # doc readme path
+    "rstdocsP": rstdocsP,  # rst docs path
+    "reptpubP": pubdocP,  # report pub path
+    "srcP": srcP,  # source path
+    "storP": storP,  # storage path
+    "txtdocP": txtdocP,  # txt docs path
+    "pdfdocP": pdfdocP,
+    "htmldocP": htmldocP,  # not used with rivtbooks
+    "publicT": publicP,  # not used with rvhandbk
     "pthS": " ",
     "srcnS": " ",
-    "pdfN": rbaseS + ".pdf",
-    "rvreadmeT": rvreadmeT,
-    "pubreadmeT": pubreadmeT,
-    "docreadmeT": docreadmeT,
-    "rstdocsP": rstdocsP,
-    "txtdocsP": txtdocsP,
-    "reptpubP": pubdocP,
-    "srcP": srcP,
-    "storeP": storeP,
-    "pdfpubP": pdfpubP,
-    "htmlpubP": Path(pubdocP, "docs"),  # not used with rivtbooks
-    "publicT": Path(reptP, "public", reptpubN),  # not used with rivtbooks
 }
-lD1 = {
-    "rvtypeS": "",  # section type r,i,v,t,d
+lD = {
     "reptypeS": reptypeS,  # default pub type
     "repkeepS": repkeepS,  # default keep rst files
     "doctypeS": "txt",  # default doc
@@ -225,19 +234,14 @@ lD1 = {
     "reptflagS": reptflagS,  # rivt-report, rivtbook or chapter
     "cntflgI": 0,  # counter flag - skips transition for first section
     "privB": "true",  # do not write to public
-    "docB": "true",  # add to doc
+    "publicB": "false",  # add to _rvpub
     "mergeB": "false",  # merge to prev section
-    "storeB": "false",  # write section to _rvstor
     "autocfgB": "true",  # config format from metadata
     "runtypeS": "",  # type for rv.T
-}
-# defaults for rivt file comment settings
-lD2 = {
     "widthI": 80,
-    "privateB": "true",
     "notagB": "true",
 }
-lD = lD1 | lD2
+
 # settings from rivt file comment settings
 lnL = []
 with open(rivtT) as f1:
@@ -255,9 +259,9 @@ for lnS in rivtL:
         else:
             pass
 # initialize doc strings
-dutfS = ""  # doc utf string
+dutfS = ""  # doc utf/markdown string
 dtxtS = ""  # doc text string
-dlatS = ""  # doc latex string
+drstS = ""  # doc restructured text string
 dcmdS = ""  # doc command string
 # doc rst string
 drstS = """ 
@@ -269,19 +273,24 @@ drstS = """
 """
 
 # line tag list
-tagsL = [
+tagitL = [
     "R",  # right justify
     "C",  # center bold
     "B",  # bold text
-    "M",  # math format
-    "L",  # LaTeX format
-    "V",  # var value
-    "T",  # table label
     "U",  # url link
     "S",  # section link
     "D",  # download link
     "G",  # glossary term
-    "#",  # footnote
+    "##",  # non-printing comment
+]
+
+tagivL = [
+    "M",  # math format
+    "L",  # LaTeX format
+    "V",  # var value
+    "T",  # table label
+    "N",  # footnote
+    "##",  # non-priting comment
 ]
 
 
@@ -316,7 +325,7 @@ def doc_parse(rS, tyS, tagL, cmdL):
     global dutfS, drstS, dtxtS, fD, lD, rivtD
     rsL = rS.split("\n")
     conC = rvparse.Rst(tyS, rsL, fD, lD, rivtD, rivtL, vdescD)
-    if tyS == "R" or tyS == "T":
+    if tyS == "R" or tyS == "T":  # returns section header
         return conC.sutfS, conC.stxtS, conC.srstS
     elif tyS == "I" or tyS == "V":
         sutfS, stxtS, srstS, fD, lD, rivtD = conC.content(tyS, tagL, cmdL)
@@ -335,57 +344,34 @@ def R(rS):
         rS (str): rivt string
     """
     global dutfS, dtxtS, drstS, fD, lD, rivtD
+
     typeL = [
-        "PYTHON",  # execute python code block in section namespace
-        "RUBY",  # execute ruby code block
-        "LATEX",  # execute latex code block
-        "SPHINX",  # execute sphinx code block
-        "RST",  # process and insert restructured text
-        "HTML",  # process and insert html block
-        "text",  # format literal
-        "boldn",  # insert bold text with indent
-        "italicn",  # insert italic text with indent
-        "wrapn",  # wrap with indent
-        "python",  # print python code block
-        "ruby",  # print ruby code block
+        "python",  # execute python code block in section namespace
+        "ruby",  # execute ruby code block
+        "latex",  # execute latex code block
+        "sphinx",  # execute sphinx code block
+        "rst",  # process and insert restructured text
+        "html",  # process and insert html block
     ]
     tagL = []
     cmdL = []
     hS = rS.split("\n", 1)[0]
-    hL = hS.split("|")
     r1S = rS.split("\n", 1)[1]
-    sutfS, stxtS, srstS = doc_parse(rS, "T", tagL, cmdL)
-    fileS = ""
-    r2S = ""
-    # override section header typeS from rvparse
-    try:
-        fileS = hL[2].strip()
-        fileP = Path(srcP, "scripts", fileS)
-        with open(fileP, encoding="utf-8") as f1:
-            r2S = f1.read()
-    except IndexError, OSError, TypeError, ValueError:
-        r2S = ""
-    try:
-        typeS = hL[3].strip()
-        if typeS.rstrip(string.digits) in typeL:
-            lD["rvtypeS"] = typeS
-        else:
-            print(
-                f"\033[31m{typeS} is not a valid type for rv.R() - type reset to 'text'\033[0m"
-            )
-            typeS = "text"
-    except IndexError, TypeError, ValueError:
-        typeS = "text"
-    uS, tS, rS, lS, rivtD = rvtext.format_text(
-        typeS, r1S, r2S, fileS, lD, fD, rivtD
-    )
-    print(uS + "\n")
-    sutfS += uS
-    stxtS += tS
-    srstS += rS
+    hL = hS.split("|")
+    sutfS, stxtS, srstS = doc_parse(rS, "R", tagL, cmdL)
+    typeS = hL[2].strip()
+    if typeS.lower() in typeL:
+        pass
+    else:
+        print(
+            f"\033[31m{typeS} is not a valid type for rv.R() - type reset to 'text'\033[0m"
+        )
+
+    rvrun.run_script(typeS, r1S, fD)
+    print(sutfS + "\n")
     dutfS += sutfS
-    dtxtS += stxtS
     drstS += srstS
+    dtxtS += stxtS
 
 
 def I(rS):
@@ -396,38 +382,24 @@ def I(rS):
     """
     global dutfS, dtxtS, drstS, fD, lD
 
-    tagbL = [
-        "TABLE",  # format inline rst and write to csv
-        "ENDNOTES",  # list footnote references in order
-        "WRITE",  # write text block to rvsrc/data
-        "END",  # end
-    ]
     cmdL = [
+        "TEXT",  # insert text from file and format
         "IMAGE",  # insert image from file
         "IMAGE2",  # insert adjacent images from file
-        "TEXT",  # insert text from file and format
         "TABLE",  # insert table from file
     ]
-    tagL = tagsL + tagbL
+    tagL = tagivL + tagitL
     dutfS, dtxtS, drstS = doc_parse(rS, "I", tagL, cmdL)
 
 
 def V(rS):
-    """Values API - Evaluate functions and equations.
+    """Values API - Evaluate rval functions and equations.
 
     Args:
         rS (str): rivt string
     """
     global dutfS, dtxtS, drstS, fD, lD, rivtD, vdescD
 
-    tagbL = [
-        "ARGS",  # argument dictionary for function
-        "TABLE",  # format inline rst and write to csv
-        "ENDNOTES",  # list footnote references in order
-        "TEXT",  # insert text from fileand format
-        "WRITE",  # write text block to rvsrc/data
-        "END",  # end
-    ]
     compL = [
         " < ",
         " > ",
@@ -448,14 +420,13 @@ def V(rS):
         "IMAGE2",  # adjacent images
         "PYTHON",  # read functions
         "TABLE",  # table from file
-        "VALTABLE",  # value table from rvsrc/data
-        "VALDATA",  # value table from stored file
-        "TEXT",  # insert text and format
-        " ==: ",  # define value
-        " <=: ",  # assign value
-        " :=: ",  # assign function value
+        "VALTABLE",  # value table from file
+        "FUNCTION",  # load functions from file
+        " [IS] ",  # define value
+        " [CALC] ",  # assign value
+        " [EVAL] ",  # assign function value
     ]
-    tagL = tagsL + tagbL
+    tagL = tagivL
     dutfS, dtxtS, drstS = doc_parse(rS, "V", tagL, cmdL)
 
 
@@ -466,24 +437,17 @@ def T(rS):
         rS (str): rivt string
     """
     global dutfS, dtxtS, drstS, fD, lD
-
     cmdL = [
         "COPY",  # copy file from source to target
         "SHELL",  # execute shell command
     ]
-
-    tagbL = [
-        "WRITE",  # write text block to rvsrc/data
-    ]
-    tagL = tagbL
-    sutfS, stxtS, srstS = doc_parse(rS, "R", tagL, cmdL)
+    tagL = tagitL
+    sutfS, srstS = doc_parse(rS, "T", tagL, cmdL)
     r1S = rS.split("\n", 1)[1]
-    uS, tS, rS = rvshell.run_shell(r1S, lD, fD, rivtD)
+    uS, rS = rvtask.run_shell(r1S, lD, fD, rivtD)
     sutfS += uS
-    stxtS += tS
     srstS += rS
     dutfS += sutfS
-    dtxtS += stxtS
     drstS += srstS
 
 
@@ -492,8 +456,8 @@ def D(rS):
 
     Args:
         rS (str): rivt string
+
     """
-    global dutfS, drstS, dtxtS, fD, lD, rivtD
     wrtdoc = rvdoc.Cmdp(rS, fD, lD, dutfS, drstS, dtxtS)
     print(f"{wrtdoc.cmdx()}")
     print("\n\033[32m>>>>>>>>>>>>>>>>>>> End of rivt file\033[0m\n\n")

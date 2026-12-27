@@ -75,33 +75,19 @@ class Rst:
         if len(hL) > 1:
             paraS = hL[1].strip()
             # set header parameters; shmpn
-            if "m" in paraS:
+            if "secmerge" in paraS:
                 self.lD["mergeB"] = "true"
             else:
                 self.lD["mergeB"] = "false"
-            if "h" in paraS:
+            if "mkpublic" in paraS:
+                self.lD["publicB"] = "true"
+            else:
                 self.lD["docB"] = "false"
-            else:
-                self.lD["docB"] = "true"
-            if "s" in paraS:
-                self.lD["storeB"] = "true"
-            else:
-                self.lD["storeB"] = "false"
-            if "n" in paraS:
+            if "pdfpage" in paraS:
                 newpageS = "\n\n.. raw:: pdf\n\n   " + "PageBreak" + "\n\n"
             else:
                 newpageS = ""
-            currentB = lD["privateB"]
-            if "p" in paraS:
-                currentB = "true" if currentB == "false" else "false"
-                self.lD["privB"] = currentB
-            else:
-                self.lD["privateB"] = currentB
-        try:
-            typeS = hL[3].strip()
-            self.lD["rvtypeS"] = typeS
-        except IndexError:
-            typeS = "rvt"
+
         # ----------------------------------------------   section header
         # add transition
         transS = ""
@@ -283,8 +269,8 @@ class Rst:
                     else:
                         blockS += slS + "\n"
                     continue
-            if " ==: " in slS:  # define ------------------- operators
-                if " ==: " in cmdL:
+            if " [IS] " in slS:  # define ------------------- operators
+                if " [IS] " in cmdL:
                     lineS = slS.strip()
                     tC = rvcmd.Cmd(
                         self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
@@ -292,8 +278,8 @@ class Rst:
                     tbL, rivtD, rivL, vardescD = tC.vdefine(lineS)
                     tabL.append(tbL)
                     continue
-            elif " <=: " in slS:  # assign
-                if " <=: " in cmdL:
+            elif " [CALC] " in slS:  # assign
+                if " [CALC] " in cmdL:
                     lineS = slS.strip()
                     tC = rvcmd.Cmd(
                         self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
@@ -305,8 +291,8 @@ class Rst:
                     stxtS += mD["tS"] + "\n"
                     print(mD["uS"])  # STDOUT - equation table
                     continue
-            elif " :=: " in slS:  # function
-                if " :=: " in cmdL:
+            elif " [EVAL] " in slS:  # function
+                if " [EVAL] " in cmdL:
                     lineS = slS.strip()
                     tC = rvcmd.Cmd(
                         self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
@@ -349,7 +335,7 @@ class Rst:
                     s1L = slS.split("_[")
                     s2L = s1L[1].split("]")
                     lineL = [s1L[0]] + s2L[1:]
-                    if "_[#]" in slS:  # endnote link
+                    if "_[N]" in slS:  # endnote link
                         cI = lD["noteI"] + 1
                         lD["noteI"] = cI
                         ftnoteS = self.seclinkS + "-" + str(cI)
@@ -399,8 +385,8 @@ class Rst:
         # export values file to vDss-#.csv where # is section number
         if self.tyS == "V" and len(rivL) > 0:
             fileS = lD["valprfx"] + str(lD["secnumI"]) + ".csv"
-            fileP = Path(fD["storeP"], "data", fileS)
-            with open(fileP, "w") as file1:
+            fileP = Path(fD["storP"], "dat", fileS)
+            with open(fileP, "w", encoding="utf-8") as file1:
                 file1.write("\n".join(rivL))
 
         return sutfS, stxtS, srstS, fD, lD, rivtD
