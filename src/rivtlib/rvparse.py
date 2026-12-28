@@ -15,6 +15,7 @@ import tabulate
 from fastcore.utils import store_attr
 
 import __main__
+from rivtlib import rst2md
 
 from . import rvcmd, rvtag
 
@@ -50,13 +51,12 @@ class Rst:
         )
         self.logger = logging.getLogger(__name__)
         self.logger.info(rsL[0])  # log header
-        stxtS = ""  # text doc
+        smkdS = ""  # markdown doc
         sutfS = ""  # utf doc
         srstS = ""  # rest doc
         self.sutfS = ""  # utf doc
-        self.stxtS = ""  # text doc
         self.srstS = ""  # rst2pdf doc
-        # sltxS = ""  # latex doc
+        self.smkdS = ""  # markdown
         newpageS = ""
         self.vardescD = vdescD
         # ----  get section title
@@ -64,7 +64,6 @@ class Rst:
         sectitleS = hL[0].strip()
         self.lD["docS"] = sectitleS
         # ----  parse header param settings
-        # reset each section
         self.lD["equI"] = 1  # equation number
         self.lD["tableI"] = 1  # table number
         self.lD["figI"] = 1  # figure number
@@ -79,18 +78,12 @@ class Rst:
                 self.lD["mergeB"] = "true"
             else:
                 self.lD["mergeB"] = "false"
-            if "mkpublic" in paraS:
-                self.lD["publicB"] = "true"
-            else:
-                self.lD["docB"] = "false"
             if "pdfpage" in paraS:
                 newpageS = "\n\n.. raw:: pdf\n\n   " + "PageBreak" + "\n\n"
             else:
                 newpageS = ""
-
         # ----------------------------------------------   section header
-        # add transition
-        transS = ""
+        transS = ""  # add transition
         secnumI = self.lD["secnumI"]
         if self.lD["mergeB"] == "false":
             self.lD["secnumI"] = secnumI + 1  # section number
@@ -136,12 +129,12 @@ class Rst:
             stxtS = sutfS = "\n"
         else:
             sutfS = "\n" + headS + "\n" + bordrS
-            stxtS = "\n" + headS + "\n" + bordr1S
             srstS += slinkS + head1S + "\n" + bordrS
             srstS = transS + newpageS + srstS
+            smkdS = rst2md.rst_to_md(srstS)
         print(sutfS)  # STDOUT section header
         self.sutfS = sutfS  # utf doc
-        self.stxtS = stxtS  # text doc
+        self.smkdS = smkdS  # markdown doc
         self.srstS = srstS  # rst2pdf doc
         self.logger.info("SECTION " + snumS + " - type " + tyS)
 
@@ -205,7 +198,7 @@ class Rst:
         Returns:
             sutfS (str): utf doc string
             srstS (str): rest doc string
-            stxtS (str): text doc string
+            smkdS (str): text doc string
             fD (dict): folder paths
             lD (dict): labels
             rivtD (dict): calculated values
@@ -216,8 +209,8 @@ class Rst:
         # print(f"{tagL=}")
         # ---- doc level vars
         sutfS = self.sutfS  # accumulated utf doc
-        stxtS = self.stxtS  # accumulated text doc
         srstS = self.srstS  # accumulated reST doc
+        smkdS = self.smkdS  # accumulated text doc
         fD = self.fD  # folder dict
         lD = self.lD  # label dict
         rivtD = self.rivtD
@@ -240,14 +233,12 @@ class Rst:
                 outS = self.prt_tabl(tabL)
                 sutfS += outS + " \n"
                 srstS += outS + " \n"
-                stxtS += outS + " \n"
                 print(outS, "\n")  # STDOUT - inline values block
                 tabL = []
                 continue
             if len(slS.strip()) == 0 and not blockB:  # print blank line
                 sutfS += " \n"
                 srstS += " \n"
-                stxtS += " \n"
                 print(" ")  # STDOUT- blank line
                 continue
             if blockB:  # ----------------------------------- block accumulate
@@ -258,7 +249,6 @@ class Rst:
                     mD, lD, rivtD = tC.tagbx(tagS)
                     sutfS += mD["uS"] + "\n"
                     srstS += mD["rS"] + "\n"
-                    stxtS += mD["tS"] + "\n"
                     print(mD["uS"])  # STDOUT - block
                     tagS = ""
                     blockS = """"""
@@ -288,7 +278,6 @@ class Rst:
                     lD, rivL, rivtD = (mD["lD"], mD["rivL"], mD["rivtD"])
                     sutfS += mD["uS"] + "\n"
                     srstS += mD["rS"] + "\n"
-                    stxtS += mD["tS"] + "\n"
                     print(mD["uS"])  # STDOUT - equation table
                     continue
             elif " [EVAL] " in slS:  # function
@@ -300,7 +289,6 @@ class Rst:
                     mD, vardescD = tC.vfunc(lineS)
                     sutfS += mD["uS"] + "\n"
                     srstS += mD["rS"] + "\n"
-                    stxtS += mD["tS"] + "\n"
                     print(mD["uS"])  # STDOUT - equation table
                     continue
             elif tyS == "V" and "|" in slS and (x in slS for x in cmdL[0]):
@@ -315,7 +303,6 @@ class Rst:
                     mD = tC.vcompare(lineS, opS[0])  # return first in list
                     sutfS += mD["uS"] + "\n"
                     srstS += mD["rS"] + "\n"
-                    stxtS += mD["tS"] + "\n"
                     print(mD["uS"])  # STDOUT - compare table
                     continue
             if "_[" in slS:  # ------------------------------ tags / blocks
@@ -343,7 +330,6 @@ class Rst:
                         linexS = f"""{s1L[0]}[{ftnoteS}]{s2L[1:][0]}"""
                         sutfS += linexS + "\n"
                         srstS += lineS + "\n"
-                        stxtS += linexS + "\n"
                         continue
                     tagS = s2L[0]
                     if tagS in tagL:  # check tag list
@@ -354,7 +340,6 @@ class Rst:
                             mD, lD = tC.taglx(tagS)
                             sutfS += mD["uS"] + "\n"
                             srstS += mD["rS"] + "\n"
-                            stxtS += mD["tS"] + "\n"
                             print(mD["uS"])  # STDOUT- tagged line
                             continue
             if slS.strip()[0:1] == "|":  # ---------------------- commands
@@ -370,7 +355,6 @@ class Rst:
                     lD, rivL, rivtD = (mD["lD"], mD["rivL"], mD["rivtD"])
                     sutfS += mD["uS"] + "\n"
                     srstS += mD["rS"] + "\n"
-                    stxtS += mD["tS"] + "\n"
                     print(mD["uS"])  # STDOUT - command
                     continue
             else:  # everything else - STDOUT - raw line
@@ -380,7 +364,6 @@ class Rst:
                 print(textencS, flush=True)  # STDOUT - raw line
                 sutfS += textwrap.fill(slS, width=lD["widthI"]) + "\n"
                 srstS += slS + "\n"
-                stxtS += textwrap.fill(slS, width=lD["widthI"]) + "\n"
 
         # export values file to vDss-#.csv where # is section number
         if self.tyS == "V" and len(rivL) > 0:
@@ -389,5 +372,7 @@ class Rst:
             with open(fileP, "w", encoding="utf-8") as file1:
                 file1.write("\n".join(rivL))
 
-        return sutfS, stxtS, srstS, fD, lD, rivtD
+        smkdS = rst2md.rst_to_md(srstS)
+
+        return sutfS, srstS, smkdS, fD, lD, rivtD
         # endregion

@@ -2,14 +2,17 @@
 """
 rivt API
 
+Each API function takes a triple quoted string and outputs a utf and rst string
+that is converted to a PDF, HTML and README.md file.
+
 usage:
     import rivtlib.rvapi as rv
 
 API functions:
-    rv.R(rS) - (Run) Execute markup and Python scripts
+    rv.R(rS) - (Run) Run Python and markup scripts
     rv.I(rS) - (Insert) Insert static text, math, images and tables
-    rv.V(rS) - (Values) Evaluate values and equations
-    rv.T(rS) - (Tools) External programs and shell scripts
+    rv.V(rS) - (Vals) Evaluate rivt vals and equations
+    rv.T(rS) - (Tasks) External programs and shell scripts
     rv.D(rS) - (Docs) Publish formatted doc file
     rv.S(rS) - (Skip) Skip processing of section
     rv.X(rS) - (Exit) Exit file processing
@@ -17,14 +20,14 @@ where the argument rS is a triple quoted rivt string with header and content
 substrings(utf-8)
 
 Comment settings (default):
-    # rv pub_folder = true, false; create _rvpublic folder in project root (false)
-    # rv toggle_pub = true, false; toggles default section setting from private to public (false)
+
     # rv set_width = 80; character width of text output (80)
-    # rv no_tag = true; false ; the API type symbol is added to the section header (false)
+    # rv no_tag = true,false; the API type symbol is added to the section header (false)
 
 Globals:
     utfS (str): utf doc string
     rs2S (str): rst2pdf doc string
+    rmdS (str): markdown doc string
     lD (dict): formatting parameters
     fD (dict): fDer and file paths
     rivtD (dict): calculated values
@@ -117,8 +120,9 @@ if reptP.name[0:9] == "rvhandbk-":
     pubdocP = Path(reptP.parent, "_published")
     rstdocsP = Path(reptP.parent, "_rstdocs")
     storP = Path(reptP.parent, "_rvstor")
-    txtdocP = Path(pubdocP, "_txtdocs")
-    pdfdocP = Path(pubdocP, "_pdfdocs")
+    txtdocP = Path(pubdocP, "txtdocs")
+    pdfdocP = Path(pubdocP, "pdfdocs")
+    mddocP = Path(pubdocP, "mddocs")
     logsP = Path(storP, "log")
     errlogN = docnumS + "log.txt"
     errlogT = Path(logsP, errlogN)
@@ -138,6 +142,7 @@ elif reptP.name[0:9] == "rvreport-":
     htmldocP = Path(pubdocP, "docs")
     pdfdocP = Path(pubdocP, "pdfdocs")
     txtdocP = Path(pubdocP, "txtdocs")
+    mddocP = Path(pubdocP, "mddocs")
     logsP = Path(storP, "log")
     tempP = Path(storP, "temp")
     datP = Path(storP, "dat")
@@ -203,7 +208,8 @@ fD = {
     "srcP": srcP,  # source path
     "storP": storP,  # storage path
     "txtdocP": txtdocP,  # txt docs path
-    "pdfdocP": pdfdocP,
+    "pdfdocP": pdfdocP,  # pdf docs path
+    "mddocP": mddocP,  # md docs path
     "htmldocP": htmldocP,  # not used with rivtbooks
     "publicT": publicP,  # not used with rvhandbk
     "pthS": " ",
@@ -212,39 +218,38 @@ fD = {
 lD = {
     "reptypeS": reptypeS,  # default pub type
     "repkeepS": repkeepS,  # default keep rst files
-    "doctypeS": "txt",  # default doc
+    "reptflagS": reptflagS,  # rivt-report, rivtbook or chapter
     "docnumS": rbaseS[0:6],  # doc number
     "divS": rbaseS[2],  # div character
     "sdivI": int(rbaseS[3:5]),  # subdiv number
-    "secnumI": 0,  # section number
     "valprfx": rbaseS[0:6].replace("rv", "v"),
     "toolprfx": rbaseS[0:6].replace("rv", "t"),
+    "secnumI": 0,  # section number
     "sectS": "",  # section title
     "equI": 1,  # equation number
     "tableI": 1,  # table number
     "figI": 1,  # figure number
     "pageI": 1,  # starting page number
     "noteI": 0,  # endnote counter
-    "descS": "ref",  # value description
-    "deciI": 2,  # decimals
-    "valexpS": "",  # list of values for export
-    "argsname": "",  # name of argument dictionary
-    "colorL": ["red", "blue", "yellow", "green", "gray"],  # pallete
-    "colorS": "white",  # topic background color
-    "reptflagS": reptflagS,  # rivt-report, rivtbook or chapter
     "cntflgI": 0,  # counter flag - skips transition for first section
+    "deciI": 2,  # decimals
+    "widthI": 80,
+    "doctypeS": "txt",  # default doc
+    "descS": "ref",  # value description
+    "valexpS": "",  # list of values for export
     "privB": "true",  # do not write to public
     "publicB": "false",  # add to _rvpub
     "mergeB": "false",  # merge to prev section
     "autocfgB": "true",  # config format from metadata
     "runtypeS": "",  # type for rv.T
-    "widthI": 80,
     "notagB": "true",
+    "colorS": "white",  # topic background color
+    "colorL": ["red", "blue", "yellow", "green", "gray"],  # pallete
 }
 
-# settings from rivt file comment settings
+# comment settings
 lnL = []
-with open(rivtT) as f1:
+with open(rivtT, encoding="utf-8") as f1:
     rivtL = f1.readlines()
 for lnS in rivtL:
     if lnS[0:4] == "# rv":
@@ -254,25 +259,15 @@ for lnS in rivtL:
             lD["widthI"] = int(lnL[1].strip())
         elif lnL[0].strip() == "no_tag":
             lD["notagB"] = lnL[1].capitalize.strip()
-        elif lnL[0].strip() == "private":
-            lD["privateB"] = lnL[1].capitalize.strip()
         else:
             pass
-# initialize doc strings
-dutfS = ""  # doc utf/markdown string
-dtxtS = ""  # doc text string
-drstS = ""  # doc restructured text string
-dcmdS = ""  # doc command string
-# doc rst string
-drstS = """ 
-.. raw:: pdf
+# initialize cumulative doc strings
+dtxtS = """"""  # doc text string
+drstS = """"""  # doc restructured text string
+dmkdS = """"""  # doc markdown string
 
-   PageBreak
 
-      
-"""
-
-# line tag list
+# tag list
 tagitL = [
     "R",  # right justify
     "C",  # center bold
@@ -298,13 +293,13 @@ def cmdhelp():
     """command line help"""
 
     print()
-    print("Run rivt file on command line with:                     ")
+    print("Run rivt file on command line with:                 ")
     print()
-    print("     python rvDss-filename.py                           ")
+    print("     python rvDss-filename.py                       ")
     print()
-    print("Where D is a capital alpha-numeric division label       ")
-    print("and ss is a two digit subdivision integer.              ")
-    print("See User Manual at https://rivt.info for details        ")
+    print("Where D is a capital alpha-numeric division label   ")
+    print("and ss is a two digit doc number.                   ")
+    print("See User Manual at https://rivt.info for details    ")
     sys.exit()
 
 
@@ -316,25 +311,30 @@ def doc_parse(rS, tyS, tagL, cmdL):
         tagL (list): tag list
         cmdL (list): command list
     Calls:
-        Rs (class), content (method)
+        Rs (class)
+        content (method)
     Returns:
         sutfS (str): utf output
         srstS (str): rst output
         stxtS (str): text output
     """
-    global dutfS, drstS, dtxtS, fD, lD, rivtD
+    global dmkdS, drstS, dtxtS, fD, lD, rivtD
     rsL = rS.split("\n")
     conC = rvparse.Rst(tyS, rsL, fD, lD, rivtD, rivtL, vdescD)
     if tyS == "R" or tyS == "T":  # returns section header
-        return conC.sutfS, conC.stxtS, conC.srstS
-    elif tyS == "I" or tyS == "V":
+        return (
+            conC.sutfS,
+            conC.srstS,
+            conC.smkdS,
+        )
+    elif tyS == "I" or tyS == "V":  # returns section
         sutfS, stxtS, srstS, fD, lD, rivtD = conC.content(tyS, tagL, cmdL)
         if lD["docB"] == "true":
-            dutfS += sutfS
+            dmkdS += sutfS
             drstS += srstS
             dtxtS += stxtS
 
-    return dutfS, dtxtS, drstS
+    return dtxtS, drstS, dmkdS
 
 
 def R(rS):
@@ -343,12 +343,12 @@ def R(rS):
     Args:
         rS (str): rivt string
     """
-    global dutfS, dtxtS, drstS, fD, lD, rivtD
+    global dmkdS, dtxtS, drstS, fD, lD, rivtD
 
     typeL = [
-        "python",  # execute python code block in section namespace
-        "ruby",  # execute ruby code block
-        "latex",  # execute latex code block
+        "python",  # execute python code block in an isolated namespace
+        "latex",  # execute latex code block (requires latex installation)
+        "mmd",  # generate mermaid diagrams
         "sphinx",  # execute sphinx code block
         "rst",  # process and insert restructured text
         "html",  # process and insert html block
@@ -358,7 +358,7 @@ def R(rS):
     hS = rS.split("\n", 1)[0]
     r1S = rS.split("\n", 1)[1]
     hL = hS.split("|")
-    sutfS, stxtS, srstS = doc_parse(rS, "R", tagL, cmdL)
+
     typeS = hL[2].strip()
     if typeS.lower() in typeL:
         pass
@@ -367,11 +367,13 @@ def R(rS):
             f"\033[31m{typeS} is not a valid type for rv.R() - type reset to 'text'\033[0m"
         )
 
-    rvrun.run_script(typeS, r1S, fD)
+    uS, rS, mS = doc_parse(rS, "R", tagL, cmdL)
+    sutfS, srstS, smkdS = rvrun.run_script(typeS, r1S, fD)
+    print(uS + "\n")
     print(sutfS + "\n")
-    dutfS += sutfS
-    drstS += srstS
-    dtxtS += stxtS
+    dtxtS += uS + sutfS
+    drstS += rS + srstS
+    dmkdS += mS + smkdS
 
 
 def I(rS):
@@ -380,7 +382,7 @@ def I(rS):
     Args:
         rS (str): rivt string
     """
-    global dutfS, dtxtS, drstS, fD, lD
+    global dtxtS, drstS, dmkdS, fD, lD
 
     cmdL = [
         "TEXT",  # insert text from file and format
@@ -389,7 +391,7 @@ def I(rS):
         "TABLE",  # insert table from file
     ]
     tagL = tagivL + tagitL
-    dutfS, dtxtS, drstS = doc_parse(rS, "I", tagL, cmdL)
+    dmkdS, dtxtS, drstS = doc_parse(rS, "I", tagL, cmdL)
 
 
 def V(rS):
@@ -398,7 +400,7 @@ def V(rS):
     Args:
         rS (str): rivt string
     """
-    global dutfS, dtxtS, drstS, fD, lD, rivtD, vdescD
+    global dmkdS, dtxtS, drstS, fD, lD, rivtD, vdescD
 
     compL = [
         " < ",
@@ -427,7 +429,7 @@ def V(rS):
         " [EVAL] ",  # assign function value
     ]
     tagL = tagivL
-    dutfS, dtxtS, drstS = doc_parse(rS, "V", tagL, cmdL)
+    dmkdS, dtxtS, drstS = doc_parse(rS, "V", tagL, cmdL)
 
 
 def T(rS):
@@ -436,19 +438,20 @@ def T(rS):
     Args:
         rS (str): rivt string
     """
-    global dutfS, dtxtS, drstS, fD, lD
+    global dmkdS, dtxtS, drstS, fD, lD
     cmdL = [
         "COPY",  # copy file from source to target
         "SHELL",  # execute shell command
     ]
     tagL = tagitL
-    sutfS, srstS = doc_parse(rS, "T", tagL, cmdL)
+    # get section header
+    uS, rS, mS = doc_parse(rS, "T", tagL, cmdL)
     r1S = rS.split("\n", 1)[1]
-    uS, rS = rvtask.run_shell(r1S, lD, fD, rivtD)
-    sutfS += uS
-    srstS += rS
-    dutfS += sutfS
-    drstS += srstS
+    # get section body
+    sutfS, srstS, smkdS = rvtask.run_shell(r1S, lD, fD, rivtD)
+    dtxtS += uS + sutfS
+    dmkdS += rS + smkdS
+    drstS += mS + srstS
 
 
 def D(rS):
@@ -458,7 +461,7 @@ def D(rS):
         rS (str): rivt string
 
     """
-    wrtdoc = rvdoc.Cmdp(rS, fD, lD, dutfS, drstS, dtxtS)
+    wrtdoc = rvdoc.Cmdp(rS, fD, lD, dtxtS, drstS, dmkdS)
     print(f"{wrtdoc.cmdx()}")
     print("\n\033[32m>>>>>>>>>>>>>>>>>>> End of rivt file\033[0m\n\n")
     sys.exit()

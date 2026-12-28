@@ -1,5 +1,5 @@
 {
-    "python.defaultInterpreterPath": "c:\\Python313\\python.exe",
+    "python.defaultInterpreterPath": "C:/Users/rodhh/AppData/Local/Python/pythoncore-3.15-64",
     "terminal.integrated.environmentChangesRelaunch": true,
     "window.title": "${dirty}${separator}${activeFolderShort}${separator}${activeEditorLong}",
     "workbench.colorTheme": "Dark Modern",

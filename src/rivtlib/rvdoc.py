@@ -42,7 +42,7 @@ class Cmdp:
 
     """
 
-    def __init__(self, sS, fD, lD, dutfS, drstS, dtxtS):
+    def __init__(self, sS, fD, lD, dtxtS, drstS, dmkdS):
 
         # region - init
         store_attr()

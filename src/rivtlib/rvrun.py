@@ -6,11 +6,15 @@ from pathlib import Path
 
 from tabulate import tabulate
 
+from rivtlib import rst2md
+
 
 def run_script(typeS, scriptS, fD):
     """run script"""
     method = globals()[typeS + "x"]
-    method(scriptS, fD)
+    mD = method(scriptS, fD)
+
+    return mD["uS"], mD["rS"], mD["mS"]
 
 
 def pythonx(scriptS, fD):
@@ -22,16 +26,28 @@ def pythonx(scriptS, fD):
         if "# mergefile" in ln:
             fnameS = ln.split("# mergefile")[1].strip()
             fnameP = Path(fD["srcP"], "script", fnameS)
-            with open(fnameP) as f1:
+            with open(fnameP, encoding="utf-8") as f1:
                 codeS += f1.read()
         elif "*_rvstor*" in ln:
-            ln = ln.replace("*_rvstor*", str(fD["storP"]) + "\\img\\")
+            ln = ln.replace("*_rvstor*", str(fD["storP"]) + "\\img")
             codeS += ln[4:] + "\n"
         else:
             codeS += ln[4:] + "\n"
-
-    print(codeS)
+    # print(codeS)
     exec(codeS, globals())
+
+    rS = """.. code python
+    
+    """
+    rS += scriptS
+    mS = rst2md.rst_to_md(rS)
+    mD = {
+        "uS": scriptS,
+        "rS": rS,
+        "mS": mS,
+    }
+
+    return mD
 
 
 def pythonxy(self):
