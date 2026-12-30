@@ -89,7 +89,7 @@ class Rst:
             self.lD["secnumI"] = secnumI + 1  # section number
             secnumI = secnumI + 1
             if self.lD["cntflgI"] > 0:
-                transS = "\n\n-------------------------\n\n"
+                transS = "\n\n|\n\n-------------------------\n\n"
         elif self.lD["mergeB"] == "true":
             self.lD["secnumI"] = secnumI
             transS = ""
@@ -105,7 +105,6 @@ class Rst:
         sdivS = str(lD["sdivI"])
         self.seclinkS = f"[{divS}.{sdivS}.{snS}]"
         slinkS = f"\n\n.. _{self.seclinkS}:\n\n"  # section link for reST
-        # slinkS = f"\n\n.. _{sectitleS}:\n\n"  # section link for reST
         snS = "-" + str(secnumI)
         sdivS = str(lD["sdivI"])
         divS = str(lD["divS"])

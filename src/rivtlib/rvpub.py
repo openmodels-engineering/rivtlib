@@ -427,13 +427,6 @@ class Cmdp:
           - {foot2blkS}        
           - |blklogo|
 
-
-                  
-"""
-        # endregion
-
-        # region pdf-cover page
-        coverpgS = f"""
 .. role:: cite
    :class: citation-reference
 
@@ -446,6 +439,18 @@ class Cmdp:
 .. role:: stext
     :class: small-text
 
+.. role:: mbtext
+   :class: medbold-text
+
+.. role:: ttext
+   :class: tiny-text
+
+                  
+"""
+        # endregion
+
+        # region pdf-cover page
+        coverpgS = f"""
 |
 |
 |
@@ -492,17 +497,23 @@ class Cmdp:
    """
 
         instocS = f"""
+
 .. raw:: pdf
 
    PageBreak noHead
-      
-**{self.doctitleS}** - v{self.verS}
 
---------------------
+
+.. list-table::
+    :class: header-box
+    :align: left
+    :widths: 80 20
+
+    * - **{self.doctitleS}**
+      - v-{self.verS}        
 
 |
 
-.. contents:: Table of Contents
+.. contents:: Table of Contents 
   :depth: {self.toc_level}
 
   
@@ -526,8 +537,7 @@ class Cmdp:
                 + coverpgS
                 + instocS
             )
-
-            print("\n\033[32m| Cover page added --------------- | \033[0m")
+            print("\033[32m| Cover page added --------------- | \033[0m")
         return insrstS
 
     def docreadme(self):

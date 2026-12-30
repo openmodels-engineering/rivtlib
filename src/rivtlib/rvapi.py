@@ -455,7 +455,7 @@ def D(rvS):
         "ATTACHPDF",  # attach PDF files at front or back of doc]
     ]
 
-    print("\033[32m| Begin doc processing ------------------ |\033[0m\n\n")
+    print("\033[32m| Begin doc processing ------------------ |\033[0m")
     uhS, rhS, mhS = doc_parse(rvS, "R", tagL, cmdL)  # section header
     dtxtS += uhS
     drstS += rhS
@@ -463,7 +463,9 @@ def D(rvS):
 
     wrtdoc = rvpub.Cmdp(rvS, fD, lD, dtxtS, drstS, dmkdS)
     docmsg = wrtdoc.cmdx()
-    print(f"\n\033[32m| PDF doc written to >>>>>>>>>> {docmsg}\033[0m\n\n")
+    print(
+        f"\n\033[32m| PDF doc written to >>>>>>>>>>>>>>> | \033[0m  {docmsg}\n"
+    )
     sys.exit()
 
 

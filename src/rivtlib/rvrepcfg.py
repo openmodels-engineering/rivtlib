@@ -268,11 +268,19 @@ styles:
     parent: base
     fontName: fontSans
   medium-text:
-    fontSize: 125%
+    fontSize: 150%
     parent: base
     fontName: fontSans
+  medbold-text:
+    fontSize: 150%
+    parent: base
+    fontName: fontSansBold
   small-text:
-    fontSize: 125%
+    fontSize: 100%
+    parent: base
+    fontName: fontSans 
+  tiny-text:
+    fontSize: 75%
     parent: base
     fontName: fontSans 
   blockquote:
@@ -592,6 +600,9 @@ def pdf_coverS():
 
 .. role:: stext
     :class: small-text
+
+.. role:: mbtext
+   :class: medbold-text
 
 |
 |
