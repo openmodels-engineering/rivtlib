@@ -455,7 +455,7 @@ def D(rvS):
         "ATTACHPDF",  # attach PDF files at front or back of doc]
     ]
 
-    print("\033[32m| Begin doc processing ------------------ \033[0m\n\n")
+    print("\033[32m| Begin doc processing ------------------ |\033[0m\n\n")
     uhS, rhS, mhS = doc_parse(rvS, "R", tagL, cmdL)  # section header
     dtxtS += uhS
     drstS += rhS
