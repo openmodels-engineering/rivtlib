@@ -28,8 +28,8 @@ def pythonx(scriptS, fD):
             fnameP = Path(fD["srcP"], "script", fnameS)
             with open(fnameP, encoding="utf-8") as f1:
                 codeS += f1.read()
-        elif "*_rvstor*" in ln:
-            ln = ln.replace("*_rvstor*", str(fD["storP"]) + "\\img")
+        elif "*_img*" in ln:
+            ln = ln.replace("*_img*", str(fD["storP"]) + "\\img")
             codeS += ln[4:] + "\n"
         else:
             codeS += ln[4:] + "\n"

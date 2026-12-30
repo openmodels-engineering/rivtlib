@@ -8,6 +8,7 @@ import logging
 import os
 import shutil
 import subprocess
+import textwrap
 import warnings
 from datetime import datetime
 from pathlib import Path
@@ -16,6 +17,7 @@ import rvdoccfg as rvd
 from fastcore.utils import store_attr
 
 import __main__
+from rivtlib import rst2md
 
 
 class Cmdp:
@@ -55,7 +57,7 @@ class Cmdp:
         self.rvbaseS = fD["rbaseS"]
         self.rstdocsP = fD["rstdocsP"]
         self.reptypeS = lD["reptypeS"]
-        self.repkeepS = lD["repkeepS"]
+        self.repkeepS = lD["rstkeepS"]
         self.confg = []
         self.authorS = " "
         self.verS = " "
@@ -74,7 +76,7 @@ class Cmdp:
         self.pdfpageS = " "
         self.projrefS = " "
         self.clientS = " "
-        self.pdfmarginins = " "
+        self.pdfmargins = " "
         self.linkB = "false"
         self.doctitleS = " "
         self.subtitleS = " "
@@ -97,27 +99,27 @@ class Cmdp:
         self.logging = logging
 
         # strip leading spaces and comments from section
-        sL = sS.split("\n")  # unprocessed lines
         spL = []
-        for slS in sL[1:]:
+        for slS in self.sL[1:]:
             if len(slS) < 5:
                 continue
             if len(slS.strip()) > 0:
                 spL.append(slS[4:])
         self.spL = spL  # preprocessed list
-        with open(errlogT, "a") as f4:
+        # logging
+        with open(errlogT, "a", encoding="utf-8") as f4:
             f4.write(self.sL[0] + "\n")
         self.logging.info("SECTION : " + self.sL[0])
-        # copy images
+        # copy images to static dir
         if lD["reptflagS"] == "doc" or lD["reptflagS"] == "chapter":
             src_P = str(Path(fD["reptP"], "rvsrc", "image", "*.*"))
             destP = str(Path(fD["rstdocsP"], "_static"))
             for fileP in glob.glob(src_P):
                 shutil.copy(fileP, destP)
-        # clean rst files
-        if lD["repkeepS"].strip() == "true":
+        # clean rst files if true
+        if lD["rstkeepS"].strip() == "true":
             pass
-        elif lD["repkeepS"].strip() == "false":
+        elif lD["rstkeepS"].strip() == "false":
             rstdocsP = fD["rstdocsP"]
             for file_path in rstdocsP.glob("*.rst"):
                 try:
@@ -129,98 +131,129 @@ class Cmdp:
 
     def cmdx(self):
         """parse commands and blocks in Doc API
+           spaces are stripped
 
         Commands:
-            | PUBLISH | doc name; -- | text or txt; html; pdf;
-            | ATTACHPDF | file name | front;back, title
-            | ENDNOTES | endnote file | newpage; --
+            | PUBLISH | doc title | filename.ini | text or txt; html; pdf;
+            | ATTACHPDF | filename | front;back, title
+            | ENDNOTES | endnote file | pdfpage;--
+
+        PUBLISH settings are read from rvsrc/script
+        ENDNOTE files are read from rvsrc/data
+        ATTACHPDF files are read from rvsrc/attach
 
         Returns:
             msgS (str): completion message
         """
         # region
-        self.blockS = """"""
         self.doctitleS = " "
-        uS = rS = tS = lS = ""
         # parse Doc API
         for pS in self.spL:
             if len(pS) > 0:
                 if pS[0:11] == "| PUBLISH |":
-                    pL = pS[5:].split("|")
+                    pL = pS.split("|")
                     if self.doctitleS == "--":
                         self.doctitleS = " "
                     else:
-                        self.doctitleS = pL[1].strip()
-                    # set doc type
-                    print(
-                        "\033[32mreptypeS -------------------- | \033[0m",
-                        self.lD["reptypeS"],
-                    )
-                    if self.lD["reptypeS"] != "---":
-                        typeS = self.lD["reptypeS"]
-                    else:
-                        typeS = str(pL[2].strip())
+                        self.doctitleS = pL[2].strip()
+                    self.settingfileN = pL[3].strip()
+                    typeS = str(pL[4].strip())
                     if typeS == "text" or typeS == "txt":
                         typeS = "txt"
                     if typeS not in ["txt", "html", "pdf", "none"]:
                         print("Doc type must be: txt, html or pdf \n")
-                    doctypeS = typeS + ("x")
                     print(
-                        "\033[32mdoctypeS -------------------- | \033[0m",
-                        doctypeS,
+                        "\033[32m| doctypeS -------------------- | \033[0m",
+                        typeS,
                     )
+                    doctypeS = typeS + ("x")
+                    self.metadatax()
+                    continue
+                elif pS[0:12] == "| ENDNOTES |":
+                    pL = pS.split("|")
+                    self.pthS = pL[2].strip()
+                    self.parS = pL[3].strip()
+                    self.endnotesx()
+                    print("xxxxxxxxxxxxxxxxxxxxxxxxxxxx")
                     continue
                 elif pS[0:13] == "| ATTACHPDF |":
-                    doctypeS = "attachpdfx"
+                    pL = pS.split("|")
                     self.pthS = pL[1].strip()
                     self.parS = pL[2].strip()
-                    obj = getattr(Cmdp, doctypeS)
-                    obj(self)
-                    continue
-                elif pS[0:13] == "| ENDNOTES |":
-                    doctypeS = "endnotesx"
-                    self.pthS = pL[1].strip()
-                    self.parS = pL[2].strip()
-                    obj = getattr(Cmdp, doctypeS)
-                    obj(self)
+                    self.attachpdfx()
                     continue
                 else:  # everything else
                     pass
-            uS += pS
-            rS += pS
-            tS += pS
-            lS += pS
-        # call publish function
-        obj = getattr(Cmdp, doctypeS)
-        msgS = obj(self)
-        print(msgS)
 
+        # write readme
         rme_msgS = self.docreadme()
         print(rme_msgS)
 
-        return "\033[32m------------------ End of doc processing\033[0m"
+        # publish
+        obj = getattr(Cmdp, doctypeS)
+        msgS = obj(self)
+        return msgS
         # endregion
 
+    def endnotesx(self):
+        """insert endnotes"""
+        fnameP = Path(self.fD["dataP"], self.pthS)
+        with open(fnameP, encoding="utf-8") as f1:
+            r1S = f1.read()
+        r1L = r1S.split("\n")
+        r2L = []
+        for ln in r1L:
+            ln = ln.strip()
+            if len(ln) == 0:
+                ln = "\n\n"
+            r2L.append(ln)
+        r2S = "".join(r2L)
+        groups = r2S.split("\n\n")
+        result = [group.replace("\n", " ") for group in groups]
+        wI = self.lD["widthI"]
+        fnI = 0
+        for ln in result:
+            if len(ln.strip()) == 0:
+                continue
+            fnI += 1
+            ftnoteS = (
+                self.lD["divS"] + "." + str(self.lD["sdivI"]) + "." + str(fnI)
+            )
+            lS = ln.strip() + "\n"
+            euS = f"[{ftnoteS}] {lS}\n\n"
+            euS = textwrap.fill(euS, width=wI) + "\n\n"
+            lS = textwrap.indent(lS, " " * 4)
+            erS = "\n\n" + f".. _[{ftnoteS}]-{fnI}:"
+            erS = erS + f"\n\n `[{ftnoteS}]`_\\-{fnI} \n{lS}\n\n\n"
+            self.dtxtS += euS
+            self.drstS += erS
+            self.dmkdS += rst2md.rst_to_md(erS)
+
+    def attachpdfx(self):
+        """attach pdf or insert pdf as download file"""
+
+        msgS = "attachment"
+        return msgS
+
     def metadatax(self):
-        """read meta block for config parameters
+        """read meta block for config format parameters
 
         Returns:
             msgS (str): metadata read
         """
         # region - metadata
-        self.configL = configparser.ConfigParser()
-        self.configL.read_string(self.blockS)
+        metaP = Path(self.fD["srcP"], "script", self.settingfileN)
+        with open(str(metaP), encoding="utf-8") as f1:
+            blockS = f1.read()
+        self.configL = configparser.ConfigParser(inline_comment_prefixes=(";"))
+        self.configL.read_string(blockS)
         self.doc_verbose = self.configL["process"]["doc_verbose"]
         self.auto_cfg = self.configL["process"]["auto_cfg"]
         self.authorS = self.configL["doc"]["authors"]
         self.verS = self.configL["doc"]["version"]
-        self.copyrightS = self.configL["doc"]["copyright"]
         self.repoS = self.configL["doc"]["repo"]
         self.licenS = self.configL["doc"]["license"]
-        self.f1_authorS = self.configL["doc"]["fork1_authors"]
-        self.f1_verS = self.configL["doc"]["fork1_version"]
-        self.f1_repoS = self.configL["doc"]["fork1_repo"]
-        self.f1_licenS = self.configL["doc"]["fork1_license"]
+        self.copyrightS = self.configL["doc"]["copyright"]
         self.coverlogo = self.configL["layout"]["coverlogo"]
         self.coverpageB = self.configL["layout"]["coverpage"]
         self.logosize = self.configL["layout"]["coverlogo_size"]
@@ -238,11 +271,91 @@ class Cmdp:
 
         # endregion
 
-    def attachpdfx(self):
-        """attach pdf or insert pdf as download file"""
+    def htmlx(self):
+        """write html doc
 
-        msgS = "attachment"
-        return msgS
+        Returns:
+            msgS (str): completion message
+
+        """
+        # region - htmlx
+        rvd.html_confpy(self, self.fD)  # write conf.py
+        rvd.html_templ(self, self.fD)  # write templates
+        rvfileS = self.fD["rbaseS"] + ".rst"
+        rvfileT = str(Path(self.fD["rstdocsP"], rvfileS))
+        doctitleS = f"**{self.doctitleS}**"
+        # doctitleS = f"**| {self.lD['divS']}.{sdivS} |** " + self.doctitleS
+        self.drstS = f"{doctitleS}\n" + "=" * 80 + "\n\n" + self.drstS
+        with open(rvfileT, "w", encoding="utf-8") as f5:
+            f5.write(self.drstS)
+        rvdocS = self.fD["rbaseS"] + ".html"
+        htmldocS = self.fD["htmldocP"]
+        rstdocS = self.fD["rstdocsP"]
+        rvbaseS = self.fD["rbaseS"]
+        rvdocT = str(Path(self.reptPubP, "docs", rvdocS))
+
+        htmlcmdS = (
+            f"sphinx-build -E -D root_doc={rvbaseS} {rstdocS} {htmldocS} \n"
+        )
+        try:
+            result = subprocess.run(htmlcmdS, shell=True, check=True)
+        except subprocess.CalledProcessError as e:
+            print(f"Error executing script: {e}")
+            print("Stderr:", e.stderr)
+            result = f"[Error executing script]: {e}"
+
+        parts = Path(rvdocT).parts[-3:]  # Take last 3 segments
+        short_p = ".../" + "/".join(parts)
+
+        print("\033[32m sphinx build result ------------- | \033[0m", result)
+        return f"\033[32mHTML doc written to -------------- | \033[0m{short_p}"
+
+        # endregion
+
+    def txtx(self):
+        """write text doc
+
+        Returns:
+            msgS (str): completion message
+        """
+        # region - txtx
+        rvdocS = self.fD["rbaseS"] + ".txt"
+        rvdocT = str(Path(self.fD["txtdocsP"], rvdocS))
+        borderS = "-" * self.lD["widthI"]
+        timeS = datetime.now().strftime("%Y-%m-%d - %I:%M%p")
+        doctitleS = self.doctitleS
+        versionS = "v-" + self.verS.strip()
+        authorS = self.authorS.strip()
+        doctitleS = self.doctitleS
+        hdlS = doctitleS + " | " + authorS + " | " + versionS + " | " + timeS
+        headS = "\n" + borderS + "\n" + hdlS + "\n" + borderS + "\n"
+        dtxtS = headS + "\n" + self.dtxtS
+        with open(rvdocT, "w", encoding="utf-8") as f5:
+            f5.write(dtxtS)
+
+        parts = Path(rvdocT).parts[-4:-1]  # Take last 3 segments
+        short_p = ".../" + "/".join(parts)
+        return f"\033[32mtext doc written to -------------- | \033[0m{short_p}"
+        # endregion
+
+    def nonex(self):
+        """write report rst doc
+
+        Returns:
+            msgS (str): completion message
+
+        """
+        # region - nonex
+        rvfileS = self.fD["rbaseS"] + ".rst"
+        rstfileT = str(Path(self.fD["rstdocsP"], rvfileS))
+        with open(rstfileT, "w", encoding="utf-8") as f:
+            f.write(self.drstS)
+
+        parts = Path(rstfileT).parts[-3:]  # Take last 3 segments
+        short_p = ".../" + "/".join(parts)
+
+        return f"\033[32mrst file written for doc --------------- | \033[0m{short_p}"
+        # endregion
 
     def pdfx(self):
         """write pdf doc
@@ -261,7 +374,7 @@ class Cmdp:
         rvdocT = str(Path(self.reptPubP, "pdfdocs", rvdocS))
         parts = Path(rvdocT).parts[-4:-1]  # Take last 3 segments
         short_p = ".../" + "/".join(parts)
-        pdfcmdS = f"python -m sphinx -a -E -b pdf -D root_doc={self.fD['rbaseS']} {self.fD['rstdocsP']!s} {self.fD['pdfpubP']}"
+        pdfcmdS = f"python -m sphinx -a -E -b pdf -D root_doc={self.fD['rbaseS']} {self.fD['rstdocsP']!s} {self.fD['pdfdocP']}"
         try:
             result = subprocess.run(pdfcmdS, shell=True, check=True)
         except subprocess.CalledProcessError as e:
@@ -416,92 +529,6 @@ class Cmdp:
             print("\n\033[32mCover page added --------------- | \033[0m")
         return insrstS
 
-    def htmlx(self):
-        """write html doc
-
-        Returns:
-            msgS (str): completion message
-
-        """
-        # region - htmlx
-        rvd.html_confpy(self, self.fD)  # write conf.py
-        rvd.html_templ(self, self.fD)  # write templates
-        rvfileS = self.fD["rbaseS"] + ".rst"
-        rvfileT = str(Path(self.fD["rstdocsP"], rvfileS))
-        doctitleS = f"**{self.doctitleS}**"
-        # doctitleS = f"**| {self.lD['divS']}.{sdivS} |** " + self.doctitleS
-        self.drstS = f"{doctitleS}\n" + "=" * 80 + "\n\n" + self.drstS
-        with open(rvfileT, "w", encoding="utf-8") as f5:
-            f5.write(self.drstS)
-        rvdocS = self.fD["rbaseS"] + ".html"
-        htmldocS = self.fD["htmlpubP"]
-        rstdocS = self.fD["rstdocsP"]
-        rvbaseS = self.fD["rbaseS"]
-        rvdocT = str(Path(self.reptPubP, "docs", rvdocS))
-
-        htmlcmdS = (
-            f"sphinx-build -E -D root_doc={rvbaseS} {rstdocS} {htmldocS} \n"
-        )
-        try:
-            result = subprocess.run(htmlcmdS, shell=True, check=True)
-        except subprocess.CalledProcessError as e:
-            print(f"Error executing script: {e}")
-            print("Stderr:", e.stderr)
-            result = f"[Error executing script]: {e}"
-
-        parts = Path(rvdocT).parts[-3:]  # Take last 3 segments
-        short_p = ".../" + "/".join(parts)
-
-        print("\033[32m sphinx build result ------------- | \033[0m", result)
-        return f"\033[32mHTML doc written to -------------- | \033[0m{short_p}"
-
-        # endregion
-
-    def txtx(self):
-        """write text doc
-
-        Returns:
-            msgS (str): completion message
-        """
-        # region - txtx
-        rvdocS = self.fD["rbaseS"] + ".txt"
-        rvdocT = str(Path(self.fD["txtdocsP"], rvdocS))
-        borderS = "-" * self.lD["widthI"]
-        timeS = datetime.now().strftime("%Y-%m-%d - %I:%M%p")
-        doctitleS = self.doctitleS
-        versionS = "v-" + self.verS.strip()
-        authorS = self.authorS.strip()
-        doctitleS = self.doctitleS
-        hdlS = doctitleS + " | " + authorS + " | " + versionS + " | " + timeS
-        headS = "\n" + borderS + "\n" + hdlS + "\n" + borderS + "\n"
-        dtxtS = headS + "\n" + self.dtxtS
-        with open(rvdocT, "w", encoding="utf-8") as f5:
-            f5.write(dtxtS)
-
-        parts = Path(rvdocT).parts[-4:-1]  # Take last 3 segments
-        short_p = ".../" + "/".join(parts)
-        return f"\033[32mtext doc written to -------------- | \033[0m{short_p}"
-        # endregion
-
-    def nonex(self):
-        """write report rst doc
-
-        Returns:
-            msgS (str): completion message
-
-        """
-        # region - nonex
-        rvfileS = self.fD["rbaseS"] + ".rst"
-        rstfileT = str(Path(self.fD["rstdocsP"], rvfileS))
-        with open(rstfileT, "w", encoding="utf-8") as f:
-            f.write(self.drstS)
-
-        parts = Path(rstfileT).parts[-3:]  # Take last 3 segments
-        short_p = ".../" + "/".join(parts)
-
-        return f"\033[32mrst file written for doc --------------- | \033[0m{short_p}"
-        # endregion
-
     def docreadme(self):
         """write doc readme to root and public"""
 
@@ -521,20 +548,15 @@ class Cmdp:
             + timeS
         )
         headS = "\n" + borderS + "\n" + hdlS + "\n" + borderS + "\n"
-        dutfS = headS + "\n" + self.dutfS
+        dmkdS = headS + "\n" + self.dmkdS
 
-        with open(self.fD["docreadmeT"], "w", encoding="utf-8") as f5:
-            f5.write(dutfS)
         with open(self.fD["rvreadmeT"], "w", encoding="utf-8") as f5:
-            f5.write(dutfS)
+            f5.write(dmkdS)
         # with open(self.fD["publreadmeT"], "w", encoding="utf-8") as f5:
         #     f5.write(dutfS)
 
-        parts = Path(self.fD["docreadmeT"]).parts[-4:-1]  # Take last 3 segments
-        short_p1 = ".../" + "/".join(parts)
         parts = Path(self.fD["rvreadmeT"]).parts[-3:-1]  # Take last 2 segments
         short_p2 = ".../" + "/".join(parts)
         return (
-            f"\033[32mREADME.txt written to -------------- | \033[0m{short_p1}\n"
-            + f"\033[32mREADME.txt written to -------------- | \033[0m{short_p2}"
+            f"\033[32mREADME.txt written to -------------- | \033[0m{short_p2}"
         )

@@ -115,7 +115,6 @@ class Rst:
         head1S = snumrS + " | " + sectitleS
         bordrS = lD["widthI"] * "-"
         bordrdS = lD["widthI"] * "="
-        bordr1S = lD["widthI"] * "="
         # bordr2S = lD["widthI"] * "." + "\n"
         if secnumI == 1:
             bordrS = bordrdS
@@ -126,7 +125,7 @@ class Rst:
                 break
         if self.lD["mergeB"] == "true":  # skip header and transition
             srstS = "\n"
-            stxtS = sutfS = "\n"
+            sutfS = "\n"
         else:
             sutfS = "\n" + headS + "\n" + bordrS
             srstS += slinkS + head1S + "\n" + bordrS
@@ -134,8 +133,8 @@ class Rst:
             smkdS = rst2md.rst_to_md(srstS)
         print(sutfS)  # STDOUT section header
         self.sutfS = sutfS  # utf doc
-        self.smkdS = smkdS  # markdown doc
         self.srstS = srstS  # rst2pdf doc
+        self.smkdS = smkdS  # markdown doc
         self.logger.info("SECTION " + snumS + " - type " + tyS)
 
         # preprocess  section
@@ -216,15 +215,12 @@ class Rst:
         rivtD = self.rivtD
         # --- sectiion level vars
         vardescD = self.vardescD  # var description for formatting
-        blockB = False  # block accumulator
-        blockS = """"""  # block string
         tagS = ""  # line tags
         rivL = []  # vars for export
         tabL = []  # inline tables
         mD = {}  # returns as dict
-        mD["uS"] = mD["tS"] = mD["rS"] = """"""  # returned doc string
+        mD["uS"] = mD["rS"] = mD["mS"] = """"""  # returned doc string
         # ---------------------------------- loop over content substring
-        # ---------------------------------------------------------------
         if tyS == "R":
             return self.sutfS, self.stxtS, self.srstS, self.fD, self.lD, rivtD
         for slS in self.spL:
@@ -236,30 +232,12 @@ class Rst:
                 print(outS, "\n")  # STDOUT - inline values block
                 tabL = []
                 continue
-            if len(slS.strip()) == 0 and not blockB:  # print blank line
+            if len(slS.strip()) == 0:  # print blank line
                 sutfS += " \n"
                 srstS += " \n"
                 print(" ")  # STDOUT- blank line
                 continue
-            if blockB:  # ----------------------------------- block accumulate
-                # print(f"**{blockS}")
-                if "_[[END]]" in slS:  # end of block
-                    blockB = False
-                    tC = rvtag.Tag(fD, lD, rivtD, rivL, blockS)
-                    mD, lD, rivtD = tC.tagbx(tagS)
-                    sutfS += mD["uS"] + "\n"
-                    srstS += mD["rS"] + "\n"
-                    print(mD["uS"])  # STDOUT - block
-                    tagS = ""
-                    blockS = """"""
-                    continue
-                else:
-                    if len(slS.strip()) == 0:
-                        blockS += "\n"
-                    else:
-                        blockS += slS + "\n"
-                    continue
-            if " [IS] " in slS:  # define ------------------- operators
+            if " [IS] " in slS:  # define ------------------- assign tags
                 if " [IS] " in cmdL:
                     lineS = slS.strip()
                     tC = rvcmd.Cmd(
@@ -305,43 +283,30 @@ class Rst:
                     srstS += mD["rS"] + "\n"
                     print(mD["uS"])  # STDOUT - compare table
                     continue
-            if "_[" in slS:  # ------------------------------ tags / blocks
-                if "_[[" in slS:
-                    slL = slS.split("_[[")
-                    lineL = slL[1].split("]]")
-                    lineS = lineL[1]
-                    tagS = lineL[0]
-                    if tagS in tagL:
-                        # print(f"{tagS=}")
-                        self.logger.info(f"tag : _[[{tagS}]]")
-                        blockS = ""
-                        blockB = True
-                        blockS += lineS + "\n"
+            if "_[" in slS:  # ------------------------------ line tags
+                s1L = slS.split("_[")
+                s2L = s1L[1].split("]")
+                lineL = [s1L[0]] + s2L[1:]
+                if "_[N]" in slS:  # endnote link
+                    cI = lD["noteI"] + 1
+                    lD["noteI"] = cI
+                    ftnoteS = self.seclinkS + "-" + str(cI)
+                    linexS = f"""{s1L[0]}[{ftnoteS}]{s2L[1:][0]}"""
+                    lineS = f"""{s1L[0]} `{ftnoteS}`_\\ {s2L[1:][0]}"""
+                    sutfS += linexS + "\n"
+                    srstS += lineS + "\n"
                     continue
-                else:
-                    s1L = slS.split("_[")
-                    s2L = s1L[1].split("]")
-                    lineL = [s1L[0]] + s2L[1:]
-                    if "_[N]" in slS:  # endnote link
-                        cI = lD["noteI"] + 1
-                        lD["noteI"] = cI
-                        ftnoteS = self.seclinkS + "-" + str(cI)
-                        lineS = f"""{s1L[0]} `{ftnoteS}`_\\ {s2L[1:][0]}"""
-                        linexS = f"""{s1L[0]}[{ftnoteS}]{s2L[1:][0]}"""
-                        sutfS += linexS + "\n"
-                        srstS += lineS + "\n"
+                tagS = s2L[0]
+                if tagS in tagL:  # check tag list
+                    # print(f"{tagS=}")
+                    self.logger.info(f"tag : _[{tagS}]")
+                    tC = rvtag.Tag(fD, lD, rivtD, rivL, lineL)
+                    if tagS[0] != "[":  # line tag
+                        mD, lD = tC.taglx(tagS)
+                        sutfS += mD["uS"] + "\n"
+                        srstS += mD["rS"] + "\n"
+                        print(mD["uS"])  # STDOUT- tagged line
                         continue
-                    tagS = s2L[0]
-                    if tagS in tagL:  # check tag list
-                        # print(f"{tagS=}")
-                        self.logger.info(f"tag : _[{tagS}]")
-                        tC = rvtag.Tag(fD, lD, rivtD, rivL, lineL)
-                        if tagS[0] != "[":  # line tag
-                            mD, lD = tC.taglx(tagS)
-                            sutfS += mD["uS"] + "\n"
-                            srstS += mD["rS"] + "\n"
-                            print(mD["uS"])  # STDOUT- tagged line
-                            continue
             if slS.strip()[0:1] == "|":  # ---------------------- commands
                 parL = slS.strip()[1:].split("|")
                 cmdS = parL[0].strip()

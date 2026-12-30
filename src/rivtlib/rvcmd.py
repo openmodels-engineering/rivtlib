@@ -11,10 +11,9 @@ import pandas as pd
 import sympy as sp
 import tabulate
 from fastcore.utils import store_attr
-from IPython.display import display as _display
-from PIL import Image
 from sympy.abc import _clash2
 
+from rivtlib import rst2md
 from rivtlib.rvunits import *
 from rivtlib.unum.core import Unum
 
@@ -83,7 +82,7 @@ class Cmd:
         return self.mD
 
     def _rst_rel_path(self, fileP):
-        """Return a portable path to use inside generated RST directives."""
+        """Return a portable path relative to report path to use inside generated RST directives."""
         srcP = Path(fileP)
         rst_rootP = Path(self.fD.get("rstdocsP", self.fD["reptP"]))
         try:
@@ -221,19 +220,13 @@ class Cmd:
         scS = parL[1].strip()
         figS = parL[2].strip()
         timS = parL[3].strip()
-        if self.lD["reptflagS"] == "chapter":
-            insP = Path(self.fD["reptP"], "image", self.cmdfileS)
-            inspS = str(insP.as_posix())
-        else:
-            self.lD["reptflagS"] = "doc"
-            insP = Path(self.fD["reptP"], "rvsrc", "image", self.cmdfileS)
-            inspS = str(insP.as_posix())
-        rst_imgS = self._rst_rel_path(insP)
-        try:
-            img1 = Image.open(inspS)
-            _display(img1)
-        except Exception:  # ruff: ignore[catch-exception-or-base-exception, try-except-pass]
-            pass
+        if self.lD["reptflagS"] == "doc":
+            if Path(self.cmdfileS).parts[0] == "image":
+                rst_imgS = self._rst_rel_path(Path("rvsrc", self.cmdfileS))
+            elif Path(self.cmdfileS).parts[0] == "img":
+                rst_imgS = self._rst_rel_path(Path("_rvstor", self.cmdfileS))
+        elif self.lD["reptflagS"] == "chapter":
+            rst_imgS = self._rst_rel_path("image", self.cmdfileS)
         if capS == "--":
             capS = ""
         if figS == "num":
@@ -246,11 +239,8 @@ class Cmd:
             lablS = ""
         lablS = lablS + capS + " "
         bordS = " " * 10 + "-" * 40 + "\n"
-        if timS.strip() == "time":
-            gettimeS = self.get_image_time(inspS)
-            if gettimeS is None:
-                gettimeS = "no time "
-            timeS = " | time: " + gettimeS
+        if timS.strip() != "--":
+            timeS = " | time: " + timS.strip()
         else:
             timeS = " "
         uS = (
@@ -260,7 +250,6 @@ class Cmd:
             + f" [file: {self.cmdfileS}{timeS} ]\n"
             + bordS
         )
-        tS = bordS + lablxS + capS + timeS + "\n" + bordS
         rS = f"""
 .. figure:: {rst_imgS}
    :width: {scS}%
@@ -270,10 +259,12 @@ class Cmd:
     
 
 """
+        mS = rst2md.rst_to_md(rS)
+
         self.mD = {
             "uS": uS,
             "rS": rS,
-            "tS": tS,
+            "mS": mS,
             "lD": self.lD,
             "rivL": self.rivL,
             "rivtD": self.rivtD,
@@ -290,19 +281,16 @@ class Cmd:
 
         file1S = self.file2L[0].strip()
         file2S = self.file2L[1].strip()
-        if self.lD["reptflagS"] == "chapter":
-            ins1P = Path(self.fD["reptP"], "image", file1S)
-            ins2P = Path(self.fD["reptP"], "image", file2S)
-        else:
-            self.lD["reptflagS"] == "doc"
-            ins1P = Path(self.fD["reptP"], "rvsrc", "image", file1S)
-            ins2P = Path(self.fD["reptP"], "rvsrc", "image", file2S)
-
-        insp1S = str(ins1P.as_posix())
-        insp2S = str(ins2P.as_posix())
-        rst_img1S = self._rst_rel_path(ins1P)
-        rst_img2S = self._rst_rel_path(ins2P)
-
+        if self.lD["reptflagS"] == "doc":
+            if Path(self.cmdfileS).parts[0] == "image":
+                rst_img1S = self._rst_rel_path(Path("rvsrc", file1S))
+                rst_img2S = self._rst_rel_path(Path("rvsrc", file2S))
+            elif Path(self.cmdfileS).parts[0] == "img":
+                rst_img1S = self._rst_rel_path(Path("_rvstor", file1S))
+                rst_img2S = self._rst_rel_path(Path("_rvstor", file2S))
+            elif self.lD["reptflagS"] == "chapter":
+                rst_img1S = self._rst_rel_path("rvsrc", self.cmdfileS)
+                rst_img2S = self._rst_rel_path("rvsrc", self.cmdfileS)
         parL = self.parS.split(",")
         cap1S = parL[0].strip()
         cap2S = parL[1].strip()
@@ -310,13 +298,6 @@ class Cmd:
         scale2S = parL[3].strip()
         fig1S = parL[4].strip()
         fig2S = parL[5].strip()
-        try:
-            with Image.open(insp1S) as img1:
-                _display(img1)
-            with Image.open(insp2S) as img2:
-                _display(img2)
-        except (OSError, Image.DecompressionBombError) as exc:
-            print(f"Unable to display IMAGE2: {exc}")
         if cap1S == "--":
             cap1S = ""
         if cap2S == "--":
@@ -341,7 +322,6 @@ class Cmd:
             labl2xS = ""
         bordS = " " * 10 + "-" * 40 + "\n"
         uS = f"{bordS}{labl1xS} | {labl2xS}\nfiles: {self.cmdfileS} \n{bordS}\n"
-        tS = f"{bordS}{labl1xS} | {labl2xS}\n{bordS}\n"
         rS = f"""
 .. list-table::
     :widths: {scale1S} {scale2S}
@@ -358,11 +338,12 @@ class Cmd:
 
                      
 """
+        mS = rst2md.rst_to_md(rS)
 
         self.mD = {
             "uS": uS,
             "rS": rS,
-            "tS": tS,
+            "mS": mS,
             "lD": self.lD,
             "rivL": self.rivL,
             "rivtD": self.rivtD,

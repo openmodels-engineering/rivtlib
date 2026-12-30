@@ -1,4 +1,4 @@
-"""Convert reStructuredText to Markdown in-process, using only docutils.
+r"""Convert reStructuredText to Markdown in-process, using only docutils.
 
     from rst_to_md import rst_to_md
     md = rst_to_md("Title\n=====\n\nSome *text* and :math:`x^2`.")
@@ -13,22 +13,40 @@ import re
 from docutils import nodes
 from docutils.core import publish_doctree
 
+# Put in front of every relative image or link path in the Markdown, e.g.
+# "../project" turns "img/beam.png" into "../project/img/beam.png".
+# URLs, #anchors and absolute paths are left alone. "" means no change.
+# It is read on every call, so it can be changed between conversions.
+PATH_PREFIX = "../_rvstor"
+
 _SETTINGS = {
-    "doctitle_xform": False,     # keep every title as an ordinary section
-    "docinfo_xform": False,      # keep a leading field list as a field list
+    "doctitle_xform": False,  # keep every title as an ordinary section
+    "docinfo_xform": False,  # keep a leading field list as a field list
     "syntax_highlight": "none",  # leave code as plain text
     "smart_quotes": False,
-    "_disable_config": True,     # ignore any docutils.conf on the machine
+    "_disable_config": True,  # ignore any docutils.conf on the machine
 }
 
 _ALERTS = {
-    "note": "NOTE", "hint": "TIP", "tip": "TIP", "important": "IMPORTANT",
-    "attention": "WARNING", "warning": "WARNING",
-    "caution": "CAUTION", "danger": "CAUTION", "error": "CAUTION",
+    "note": "NOTE",
+    "hint": "TIP",
+    "tip": "TIP",
+    "important": "IMPORTANT",
+    "attention": "WARNING",
+    "warning": "WARNING",
+    "caution": "CAUTION",
+    "danger": "CAUTION",
+    "error": "CAUTION",
 }
 
-_SKIP = (nodes.comment, nodes.target, nodes.substitution_definition,
-         nodes.system_message, nodes.pending, nodes.colspec)
+_SKIP = (
+    nodes.comment,
+    nodes.target,
+    nodes.substitution_definition,
+    nodes.system_message,
+    nodes.pending,
+    nodes.colspec,
+)
 
 
 def rst_to_md(text, base_level=1, **settings):
@@ -38,7 +56,8 @@ def rst_to_md(text, base_level=1, **settings):
     settings:   extra docutils settings, e.g. report_level=3.
     """
     doctree = publish_doctree(
-        text, settings_overrides={**_SETTINGS, **settings})
+        text, settings_overrides={**_SETTINGS, **settings}
+    )
     out = _Renderer(doctree, base_level).blocks(doctree)
     return out + "\n" if out else ""
 
@@ -56,7 +75,9 @@ def _escape(text):
 
 def _escape_line_starts(text):
     """Stop ordinary text from turning into a heading, list or quote."""
-    text = re.sub(r"(?m)^(#{1,6}(?=\s|$)|[-+](?=\s|$)|>|=+$|-+$)", r"\\\1", text)
+    text = re.sub(
+        r"(?m)^(#{1,6}(?=\s|$)|[-+](?=\s|$)|>|=+$|-+$)", r"\\\1", text
+    )
     return re.sub(r"(?m)^(\d+)([.)])(?=\s|$)", r"\1\\\2", text)
 
 
@@ -74,14 +95,25 @@ def _fenced(text, lang=""):
     return f"{fence}{lang}\n{text}\n{fence}"
 
 
+def _is_relative(url):
+    """True for a file path; False for URLs, anchors and absolute paths."""
+    return bool(url) and not re.match(r"[a-zA-Z][\w+.-]*:|[/\\#?]", url)
+
+
 def _url(url):
+    if _is_relative(url):
+        url = url.replace("\\", "/")
+        prefix = str(PATH_PREFIX).replace("\\", "/")
+        if prefix:
+            url = prefix.rstrip("/") + "/" + url.removeprefix("./")
     return f"<{url}>" if re.search(r"[\s()]", url) else url
 
 
 def _indent(text, first, rest):
     lines = text.split("\n")
-    return "\n".join([first + lines[0]]
-                     + [rest + ln if ln else "" for ln in lines[1:]])
+    return "\n".join(
+        [first + lines[0]] + [rest + ln if ln else "" for ln in lines[1:]]
+    )
 
 
 def _quote(text):
@@ -113,8 +145,9 @@ class _Renderer:
         if method:
             return method(node)
         if type(node).__name__ in _ALERTS:
-            return _quote(f"[!{_ALERTS[type(node).__name__]}]\n"
-                          + self.blocks(node))
+            return _quote(
+                f"[!{_ALERTS[type(node).__name__]}]\n" + self.blocks(node)
+            )
         if isinstance(node, (nodes.Text, nodes.Inline, nodes.TextElement)):
             return _escape_line_starts(self.inline(node).strip())
         return self.blocks(node)  # unknown container: keep its content
@@ -194,10 +227,14 @@ class _Renderer:
             if isinstance(child, nodes.line_block):
                 lines.append(self.b_line_block(child, depth + 1))
             else:
-                lines.append("&emsp;" * depth + _escape_line_starts(
-                    self.one_line(child)))
-        return "\\\n".join(lines) if depth else "\\\n".join(
-            ln or "&nbsp;" for ln in lines)
+                lines.append(
+                    "&emsp;" * depth + _escape_line_starts(self.one_line(child))
+                )
+        return (
+            "\\\n".join(lines)
+            if depth
+            else "\\\n".join(ln or "&nbsp;" for ln in lines)
+        )
 
     def b_image(self, node):
         return self.i_image(node)
@@ -214,7 +251,8 @@ class _Renderer:
             simple = all(
                 isinstance(c, (nodes.bullet_list, nodes.enumerated_list))
                 or (i == 0 and isinstance(c, nodes.paragraph))
-                for i, c in enumerate(item.children))
+                for i, c in enumerate(item.children)
+            )
             tight = tight and simple
             body = self.blocks(item, "\n" if simple else "\n\n")
             items.append(_indent(body, marker, " " * len(marker)).rstrip())
@@ -225,16 +263,21 @@ class _Renderer:
 
     def b_enumerated_list(self, node):
         start = node.get("start", 1)
-        return self._items(
-            node, [f"{start + i}. " for i in range(len(node))])
+        return self._items(node, [f"{start + i}. " for i in range(len(node))])
 
     def b_definition_list(self, node):
         items = []
         for item in node.children:
-            terms = [self.one_line(c) for c in item.children
-                     if isinstance(c, (nodes.term, nodes.classifier))]
-            body = "\n\n".join(self.blocks(c) for c in item.children
-                               if isinstance(c, nodes.definition))
+            terms = [
+                self.one_line(c)
+                for c in item.children
+                if isinstance(c, (nodes.term, nodes.classifier))
+            ]
+            body = "\n\n".join(
+                self.blocks(c)
+                for c in item.children
+                if isinstance(c, nodes.definition)
+            )
             text = f"**{' : '.join(terms)}**\n\n{body}"
             items.append(_indent(text, "- ", "  ").rstrip())
         return "\n\n".join(items)
@@ -262,8 +305,11 @@ class _Renderer:
     b_citation = b_footnote
 
     def b_table(self, node):
-        title = "".join(f"**{self.one_line(c)}**\n\n" for c in node.children
-                        if isinstance(c, nodes.title))
+        title = "".join(
+            f"**{self.one_line(c)}**\n\n"
+            for c in node.children
+            if isinstance(c, nodes.title)
+        )
         group = next(node.findall(nodes.tgroup))
         ncols = group["cols"]
         grid, nhead = [], 0
@@ -301,8 +347,12 @@ class _Renderer:
     def _cell(self, entry):
         text = self.blocks(entry).replace("|", "\\|")
         text = re.sub(r"\n{2,}", "<br>", text)
-        return text.replace("\n", "<br>" if len(entry) and not isinstance(
-            entry[0], nodes.paragraph) else " ")
+        return text.replace(
+            "\n",
+            "<br>"
+            if len(entry) and not isinstance(entry[0], nodes.paragraph)
+            else " ",
+        )
 
     # ---- inline --------------------------------------------------------
 
@@ -333,7 +383,10 @@ class _Renderer:
         text = self.inlines(node).strip()
         uri = node.get("refuri")
         if uri:
-            if node.astext() in (uri, uri.removeprefix("mailto:")):
+            if not _is_relative(uri) and node.astext() in (
+                uri,
+                uri.removeprefix("mailto:"),
+            ):
                 return f"<{node.astext()}>"
             return f"[{text}]({_url(uri)})"
         anchor = self.anchors.get(node.get("refid"))
@@ -351,7 +404,11 @@ class _Renderer:
 
 if __name__ == "__main__":
     import sys
+
     sys.stdout.reconfigure(encoding="utf-8")
-    src = (open(sys.argv[1], encoding="utf-8").read()
-           if len(sys.argv) > 1 else sys.stdin.read())
+    src = (
+        open(sys.argv[1], encoding="utf-8").read()
+        if len(sys.argv) > 1
+        else sys.stdin.read()
+    )
     sys.stdout.write(rst_to_md(src))

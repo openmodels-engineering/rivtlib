@@ -9,13 +9,13 @@ usage:
     import rivtlib.rvapi as rv
 
 API functions:
-    rv.R(rS) - (Run) Run Python and markup scripts
-    rv.I(rS) - (Insert) Insert static text, math, images and tables
-    rv.V(rS) - (Vals) Evaluate rivt vals and equations
-    rv.T(rS) - (Tasks) External programs and shell scripts
-    rv.D(rS) - (Docs) Publish formatted doc file
-    rv.S(rS) - (Skip) Skip processing of section
-    rv.X(rS) - (Exit) Exit file processing
+    rv.R(rstS) - (Run) Run Python and markup scripts
+    rv.I(rstS) - (Insert) Insert static text, math, images and tables
+    rv.V(rstS) - (Vals) Evaluate rivt vals and equations
+    rv.T(rstS) - (Tasks) External programs and shell scripts
+    rv.D(rstS) - (Docs) Publish formatted doc file
+    rv.S(rstS) - (Skip) Skip processing of section
+    rv.X(rstS) - (Exit) Exit file processing
 where the argument rS is a triple quoted rivt string with header and content
 substrings(utf-8)
 
@@ -58,7 +58,7 @@ from pathlib import Path
 
 import __main__
 import rivtlib.rvunits as rvunit
-from rivtlib import rvdoc, rvparse, rvrun, rvtask
+from rivtlib import rvparse, rvpub, rvrun, rvtask
 
 # Strip trailing '# run_to: ...' comment arguments injected by VS Code's ipython extension
 if "#" in sys.argv:
@@ -92,7 +92,7 @@ else:
     print(f"""The rivt file name provided was {rivtN}""")
     print("""The file name must match rvDss-filename.py""")
     print("""where D is an alpha-numeric division label""")
-    print("""and ss is a two-digit subdivision integer""")
+    print("""and ss is a two-digit doc number""")
     sys.exit()
 
 # Command-line args
@@ -102,7 +102,7 @@ parser.add_argument("-t", "--typepub", default="---", help="publication type")
 parser.add_argument("-k", "--keeprst", default="false", help="keep rst files")
 args = parser.parse_args()
 reptypeS = args.typepub
-repkeepS = args.keeprst
+rstkeepS = args.keeprst
 # Foundation paths
 pypathS = os.path.dirname(sys.executable)
 reptPkgP = os.path.join(pypathS, "Lib", "site-packages", "rivt")
@@ -117,9 +117,9 @@ publicP = Path(reptP, "_rvpublic")  # not used with rvhandbk-
 if reptP.name[0:9] == "rvhandbk-":
     reptflagS = "chapter"
     reptlabel = reptP.name[9:]
+    storP = Path(reptP.parent, "_rvstor")
     pubdocP = Path(reptP.parent, "_published")
     rstdocsP = Path(reptP.parent, "_rstdocs")
-    storP = Path(reptP.parent, "_rvstor")
     txtdocP = Path(pubdocP, "txtdocs")
     pdfdocP = Path(pubdocP, "pdfdocs")
     mddocP = Path(pubdocP, "mddocs")
@@ -142,7 +142,6 @@ elif reptP.name[0:9] == "rvreport-":
     htmldocP = Path(pubdocP, "docs")
     pdfdocP = Path(pubdocP, "pdfdocs")
     txtdocP = Path(pubdocP, "txtdocs")
-    mddocP = Path(pubdocP, "mddocs")
     logsP = Path(storP, "log")
     tempP = Path(storP, "temp")
     datP = Path(storP, "dat")
@@ -155,7 +154,6 @@ elif reptP.name[0:9] == "rvreport-":
     errlogT = Path(logsP, errlogN)
     rivtT = Path(reptP, rivtN)
     bakT = Path(logsP, bakN)
-    docreadmeT = Path(reptP, "README.md")
     rvreadmeT = Path(reptP.parent, "README.md")
     pubreadmeT = Path(publicP, "README.md")
 else:
@@ -202,14 +200,14 @@ fD = {
     "pdfN": rbaseS + ".pdf",  # pdf file name
     "rvreadmeT": rvreadmeT,  # markdown readme path
     "pubreadmeT": pubreadmeT,  # public readme path
-    "docreadmeT": docreadmeT,  # doc readme path
     "rstdocsP": rstdocsP,  # rst docs path
     "reptpubP": pubdocP,  # report pub path
+    "dataP": dataP,  # data path
+    "scriptP": scriptP,  # script settings path
     "srcP": srcP,  # source path
     "storP": storP,  # storage path
     "txtdocP": txtdocP,  # txt docs path
     "pdfdocP": pdfdocP,  # pdf docs path
-    "mddocP": mddocP,  # md docs path
     "htmldocP": htmldocP,  # not used with rivtbooks
     "publicT": publicP,  # not used with rvhandbk
     "pthS": " ",
@@ -217,7 +215,7 @@ fD = {
 }
 lD = {
     "reptypeS": reptypeS,  # default pub type
-    "repkeepS": repkeepS,  # default keep rst files
+    "rstkeepS": rstkeepS,  # default keep rst files
     "reptflagS": reptflagS,  # rivt-report, rivtbook or chapter
     "docnumS": rbaseS[0:6],  # doc number
     "divS": rbaseS[2],  # div character
@@ -321,23 +319,23 @@ def doc_parse(rS, tyS, tagL, cmdL):
     global dmkdS, drstS, dtxtS, fD, lD, rivtD
     rsL = rS.split("\n")
     conC = rvparse.Rst(tyS, rsL, fD, lD, rivtD, rivtL, vdescD)
-    if tyS == "R" or tyS == "T":  # returns section header
+    if tyS == "R" or tyS == "T" or tyS == "D":  # returns section header
         return (
             conC.sutfS,
             conC.srstS,
             conC.smkdS,
         )
     elif tyS == "I" or tyS == "V":  # returns section
-        sutfS, stxtS, srstS, fD, lD, rivtD = conC.content(tyS, tagL, cmdL)
+        sutfS, srstS, smkdS, fD, lD, rivtD = conC.content(tyS, tagL, cmdL)
         if lD["docB"] == "true":
-            dmkdS += sutfS
             drstS += srstS
-            dtxtS += stxtS
+            dtxtS += sutfS
+            dmkdS += smkdS
 
     return dtxtS, drstS, dmkdS
 
 
-def R(rS):
+def R(rvS):
     """Run API - run scripts
 
     Args:
@@ -355,8 +353,8 @@ def R(rS):
     ]
     tagL = []
     cmdL = []
-    hS = rS.split("\n", 1)[0]
-    r1S = rS.split("\n", 1)[1]
+    hS = rvS.split("\n", 1)[0]
+    r1S = rvS.split("\n", 1)[1]
     hL = hS.split("|")
 
     typeS = hL[2].strip()
@@ -364,19 +362,18 @@ def R(rS):
         pass
     else:
         print(
-            f"\033[31m{typeS} is not a valid type for rv.R() - type reset to 'text'\033[0m"
+            f"\033[31m{typeS} is not a valid type for rv.R() - type set to 'text'\033[0m"
         )
 
-    uS, rS, mS = doc_parse(rS, "R", tagL, cmdL)
-    sutfS, srstS, smkdS = rvrun.run_script(typeS, r1S, fD)
-    print(uS + "\n")
-    print(sutfS + "\n")
+    uS, rS, mS = doc_parse(rvS, "R", tagL, cmdL)  # section header
+    sutfS, srstS, smkdS = rvrun.run_script(typeS, r1S, fD)  # script
+    print(uS + "\n" + sutfS + "\n")
     dtxtS += uS + sutfS
     drstS += rS + srstS
     dmkdS += mS + smkdS
 
 
-def I(rS):
+def I(rvS):
     """Insert API - Insert static files
 
     Args:
@@ -391,31 +388,18 @@ def I(rS):
         "TABLE",  # insert table from file
     ]
     tagL = tagivL + tagitL
-    dmkdS, dtxtS, drstS = doc_parse(rS, "I", tagL, cmdL)
+    dtxtS, drstS, dmkdS = doc_parse(rvS, "I", tagL, cmdL)
 
 
-def V(rS):
+def V(rvS):
     """Values API - Evaluate rval functions and equations.
 
     Args:
         rS (str): rivt string
     """
-    global dmkdS, dtxtS, drstS, fD, lD, rivtD, vdescD
+    global dtxtS, drstS, dmkdS, fD, lD, rivtD, vdescD
 
-    compL = [
-        " < ",
-        " > ",
-        " != ",
-        " == ",
-        " <= ",
-        " >= ",
-        "<",
-        ">",
-        "!=",
-        "==",
-        "<=",
-        ">=",
-    ]
+    compL = [" < ", " > ", " != ", " == ", " <= ", " >= "]
     cmdL = [
         compL,  # comparisons
         "IMAGE",  # image
@@ -429,10 +413,10 @@ def V(rS):
         " [EVAL] ",  # assign function value
     ]
     tagL = tagivL
-    dmkdS, dtxtS, drstS = doc_parse(rS, "V", tagL, cmdL)
+    dtxtS, drstS, dmkdS = doc_parse(rvS, "V", tagL, cmdL)
 
 
-def T(rS):
+def T(rvS):
     """Task API - run shell scripts
 
     Args:
@@ -445,25 +429,42 @@ def T(rS):
     ]
     tagL = tagitL
     # get section header
-    uS, rS, mS = doc_parse(rS, "T", tagL, cmdL)
+    uS, rS, mS = doc_parse(rvS, "T", tagL, cmdL)
     r1S = rS.split("\n", 1)[1]
     # get section body
     sutfS, srstS, smkdS = rvtask.run_shell(r1S, lD, fD, rivtD)
     dtxtS += uS + sutfS
-    dmkdS += rS + smkdS
-    drstS += mS + srstS
+    drstS += rS + srstS
+    dmkdS += mS + smkdS
 
 
-def D(rS):
+def D(rvS):
     """Doc API - Publish docs as txt, pdf, html
 
     Args:
         rS (str): rivt string
 
+    Publish docs and exit
     """
-    wrtdoc = rvdoc.Cmdp(rS, fD, lD, dtxtS, drstS, dmkdS)
-    print(f"{wrtdoc.cmdx()}")
-    print("\n\033[32m>>>>>>>>>>>>>>>>>>> End of rivt file\033[0m\n\n")
+    global dmkdS, dtxtS, drstS, fD, lD
+
+    tagL = ["| D |"]
+    cmdL = [
+        "PUBLISH",  # publish doc
+        "ENDNOTES",  # insert endnotes from file
+        "ATTACHPDF",  # attach PDF files at front or back of doc]
+    ]
+
+    uhS, rhS, mhS = doc_parse(rvS, "R", tagL, cmdL)  # section header
+
+    dtxtS += uhS
+    drstS += rhS
+    dmkdS += mhS
+
+    print("\033[32m------------------ Begin doc processing\033[0m\n\n")
+    wrtdoc = rvpub.Cmdp(rvS, fD, lD, dtxtS, drstS, dmkdS)
+    docmsg = wrtdoc.cmdx()
+    print(f"\n\033[32m>>>>>>>>>>>>>>>>>>> {docmsg}\033[0m\n\n")
     sys.exit()
 
 
