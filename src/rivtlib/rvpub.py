@@ -163,7 +163,7 @@ class Cmdp:
                     if typeS not in ["txt", "html", "pdf", "none"]:
                         print("Doc type must be: txt, html or pdf \n")
                     print(
-                        "\033[32m| doctypeS -------------------- | \033[0m",
+                        "\033[32m| doctype -------------------- | \033[0m",
                         typeS,
                     )
                     doctypeS = typeS + ("x")
@@ -174,7 +174,6 @@ class Cmdp:
                     self.pthS = pL[2].strip()
                     self.parS = pL[3].strip()
                     self.endnotesx()
-                    print("xxxxxxxxxxxxxxxxxxxxxxxxxxxx")
                     continue
                 elif pS[0:13] == "| ATTACHPDF |":
                     pL = pS.split("|")
@@ -186,10 +185,13 @@ class Cmdp:
                     pass
 
         # write readme
-        rme_msgS = self.docreadme()
-        print(rme_msgS)
+        partP = self.docreadme()
+        short_p2 = ".../" + "/".join(partP)
+        print(
+            f"\033[32m| README.md written to -------------- | \033[0m{short_p2}"
+        )
 
-        # publish
+        # publish doc
         obj = getattr(Cmdp, doctypeS)
         msgS = obj(self)
         return msgS
@@ -372,8 +374,6 @@ class Cmdp:
             f2.write(inS + self.drstS)
         rvdocS = self.fD["rbaseS"] + ".pdf"
         rvdocT = str(Path(self.reptPubP, "pdfdocs", rvdocS))
-        parts = Path(rvdocT).parts[-4:-1]  # Take last 3 segments
-        short_p = ".../" + "/".join(parts)
         pdfcmdS = f"python -m sphinx -a -E -b pdf -D root_doc={self.fD['rbaseS']} {self.fD['rstdocsP']!s} {self.fD['pdfdocP']}"
         try:
             result = subprocess.run(pdfcmdS, shell=True, check=True)
@@ -381,9 +381,10 @@ class Cmdp:
             result = f"[Error executing script]: {e}"
             print("\n")
             print("\033[32m------------ | \033[0m", result)
-        return (
-            f"\n\033[32mPDF doc written to --------------- | \033[0m{short_p}"
-        )
+        parts = Path(rvdocT).parts[-4:-1]  # Take last 3 segments
+        short_p = ".../" + "/".join(parts)
+        return short_p
+
         # endregion
 
     def pdf_insert(self):
@@ -526,7 +527,7 @@ class Cmdp:
                 + instocS
             )
 
-            print("\n\033[32mCover page added --------------- | \033[0m")
+            print("\n\033[32m| Cover page added --------------- | \033[0m")
         return insrstS
 
     def docreadme(self):
@@ -554,9 +555,6 @@ class Cmdp:
             f5.write(dmkdS)
         # with open(self.fD["publreadmeT"], "w", encoding="utf-8") as f5:
         #     f5.write(dutfS)
+        partP = Path(self.fD["rvreadmeT"]).parts[-3:-1]  # Take last 2 segments
 
-        parts = Path(self.fD["rvreadmeT"]).parts[-3:-1]  # Take last 2 segments
-        short_p2 = ".../" + "/".join(parts)
-        return (
-            f"\033[32mREADME.txt written to -------------- | \033[0m{short_p2}"
-        )
+        return partP
