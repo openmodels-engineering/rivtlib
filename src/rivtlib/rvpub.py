@@ -214,19 +214,23 @@ class Cmdp:
         result = [group.replace("\n", " ") for group in groups]
         wI = self.lD["widthI"]
         fnI = 0
+        divS = str(self.lD["divS"])
+        sdivS = str(self.lD["sdivI"])
+        targlinkS = f"[{divS}.{sdivS}."
+        divlinkS = f"<[{divS}.{sdivS}."
         for ln in result:
             if len(ln.strip()) == 0:
                 continue
+            secnS = str(self.lD["secnoteL"][fnI])
+            endlinkS = divlinkS + secnS + "]>"
+            tarlinkS = targlinkS + secnS + "]"
             fnI += 1
-            ftnoteS = (
-                self.lD["divS"] + "." + str(self.lD["sdivI"]) + "." + str(fnI)
-            )
             lS = ln.strip() + "\n"
-            euS = f"[{ftnoteS}] {lS}\n\n"
+            euS = f"{endlinkS} {lS}\n\n"
             euS = textwrap.fill(euS, width=wI) + "\n\n"
             lS = textwrap.indent(lS, " " * 4)
-            erS = "\n\n" + f".. _[{ftnoteS}]-{fnI}:"
-            erS = erS + f"\n\n `[{ftnoteS}]`_\\-{fnI} \n{lS}\n\n\n"
+            erS = "\n\n" + f".. _{tarlinkS}-{fnI}:"
+            erS = erS + f"\n\n :ref:`{tarlinkS}{endlinkS}`\\-{fnI} \n{lS}\n\n\n"
             self.dtxtS += euS
             self.drstS += erS
             self.dmkdS += rst2md.rst_to_md(erS)
@@ -309,9 +313,10 @@ class Cmdp:
         parts = Path(rvdocT).parts[-3:]  # Take last 3 segments
         short_p = ".../" + "/".join(parts)
 
-        print("\033[32m sphinx build result ------------- | \033[0m", result)
-        return f"\033[32mHTML doc written to -------------- | \033[0m{short_p}"
+        print("\033[32m| sphinx build result ------------- | \033[0m", result)
+        print(f"\033[32m| HTML doc written to >>>>>>>>>>>>> | \033[0m{short_p}")
 
+        return "HTML doc complete"
         # endregion
 
     def txtx(self):
@@ -383,7 +388,10 @@ class Cmdp:
             print("\033[32m------------ | \033[0m", result)
         parts = Path(rvdocT).parts[-4:-1]  # Take last 3 segments
         short_p = ".../" + "/".join(parts)
-        return short_p
+        print(
+            f"\n\033[32m| PDF doc written to >>>>>>>>>>>>>>> | \033[0m  {short_p}\n"
+        )
+        return "PDF doc complete"
 
         # endregion
 

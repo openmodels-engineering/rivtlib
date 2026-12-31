@@ -101,15 +101,16 @@ class Rst:
             addtgS = ""
         # ------ write title and links
         snS = str(secnumI)
+        self.snS = snS
         divS = str(lD["divS"])
         sdivS = str(lD["sdivI"])
         self.seclinkS = f"[{divS}.{sdivS}.{snS}]"
+        self.endlinkS = f"[{divS}.{sdivS}.{snS}]"
         slinkS = f"\n\n.. _{self.seclinkS}:\n\n"  # section link for reST
-        snS = "-" + str(secnumI)
         sdivS = str(lD["sdivI"])
         divS = str(lD["divS"])
-        snumS = f"{divS}.{sdivS}{snS}{addtgS}"
-        snumrS = f"**{divS}.{sdivS}{snS}{addtgS}**"
+        snumS = f"{divS}.{sdivS}-{snS}{addtgS}"
+        snumrS = f"**{divS}.{sdivS}-{snS}{addtgS}**"
         headS = snumS + " | " + sectitleS
         head1S = snumrS + " | " + sectitleS
         bordrS = lD["widthI"] * "-"
@@ -289,9 +290,10 @@ class Rst:
                 if "_[N]" in slS:  # endnote link
                     cI = lD["noteI"] + 1
                     lD["noteI"] = cI
-                    ftnoteS = self.seclinkS + "-" + str(cI)
-                    linexS = f"""{s1L[0]}[{ftnoteS}]{s2L[1:][0]}"""
-                    lineS = f"""{s1L[0]} `{ftnoteS}`_\\ {s2L[1:][0]}"""
+                    lD["secnoteL"].append(self.snS)
+                    ftnoteS = self.endlinkS + "-" + str(cI)
+                    linexS = f"""{s1L[0]} {ftnoteS} {s2L[1:][0]}"""
+                    lineS = f"""{s1L[0]} `{ftnoteS}`_ {s2L[1:][0]}"""
                     sutfS += linexS + "\n"
                     srstS += lineS + "\n"
                     continue

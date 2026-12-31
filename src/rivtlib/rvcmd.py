@@ -260,7 +260,6 @@ class Cmd:
 
 """
         mS = rst2md.rst_to_md(rS)
-
         self.mD = {
             "uS": uS,
             "rS": rS,
@@ -567,7 +566,7 @@ class Cmd:
         fillS = sectnumS + "." + str(tnumI)
         with open(inspS, encoding="utf-8") as f10:
             pyscriptS = f10.read()
-        print(pyscriptS)
+        # print(pyscriptS)
         exec(pyscriptS, self.rivtD)  # exec script
         # print(self.rivtD)
         tbL = []

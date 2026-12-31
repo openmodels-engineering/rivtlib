@@ -1,4 +1,4 @@
-r"""Convert reStructuredText to Markdown in-process, using only docutils.
+"""Convert reStructuredText to Markdown in-process, using only docutils.
 
     from rst_to_md import rst_to_md
     md = rst_to_md("Title\n=====\n\nSome *text* and :math:`x^2`.")
@@ -17,7 +17,13 @@ from docutils.core import publish_doctree
 # "../project" turns "img/beam.png" into "../project/img/beam.png".
 # URLs, #anchors and absolute paths are left alone. "" means no change.
 # It is read on every call, so it can be changed between conversions.
-PATH_PREFIX = "../_rvstor"
+PATH_PREFIX = ""
+
+# Put in front of the hashes of every heading, e.g. "#" turns "# Title" into
+# "## Title" and "## Loads" into "### Loads", making all headings smaller.
+# GitHub allows six hashes at most, so longer runs are cut to six.
+# "" means no change. Like PATH_PREFIX, it is read on every call.
+HEADER_PREFIX = "#"
 
 _SETTINGS = {
     "doctitle_xform": False,  # keep every title as an ordinary section
@@ -187,7 +193,9 @@ class _Renderer:
 
     def b_title(self, node):
         if isinstance(node.parent, nodes.section):
-            return "#" * min(max(self.level, 1), 6) + " " + self.one_line(node)
+            marks = HEADER_PREFIX + "#" * max(self.level, 1)
+            marks = re.sub(r"#{7,}", "#" * 6, marks)
+            return marks + " " + self.one_line(node)
         return f"**{self.one_line(node)}**"
 
     b_rubric = b_title

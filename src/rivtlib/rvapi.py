@@ -228,6 +228,7 @@ lD = {
     "tableI": 1,  # table number
     "figI": 1,  # figure number
     "pageI": 1,  # starting page number
+    "secnoteL": [],  # endnote section list
     "noteI": 0,  # endnote counter
     "cntflgI": 0,  # counter flag - skips transition for first section
     "deciI": 2,  # decimals
@@ -463,9 +464,7 @@ def D(rvS):
 
     wrtdoc = rvpub.Cmdp(rvS, fD, lD, dtxtS, drstS, dmkdS)
     docmsg = wrtdoc.cmdx()
-    print(
-        f"\n\033[32m| PDF doc written to >>>>>>>>>>>>>>> | \033[0m  {docmsg}\n"
-    )
+    print(f"\033[32m| ------------------{docmsg} |\033[0m")
     sys.exit()
 
 

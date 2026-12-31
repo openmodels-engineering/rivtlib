@@ -9,6 +9,42 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
+from docutils import nodes
+from docutils.parsers.rst import roles
+from docutils.utils import Reporter
+
+# 1. Intercept role lookup in docutils so :ref: renders cleanly without error
+_orig_role = roles.role
+
+
+def _patched_role(role_name, language_module, lineno, reporter):
+    if role_name.lower() == "ref":
+
+        def fallback_ref(
+            name, rawtext, text, lineno, inliner, options=None, content=None
+        ):
+            if "<" in text and text.endswith(">"):
+                text = text.split("<", 1)[0].strip()
+            return [nodes.inline(rawtext, text)], []
+
+        return fallback_ref, []
+    return _orig_role(role_name, language_module, lineno, reporter)
+
+
+roles.role = _patched_role
+
+# 2. Silence the Reporter just in case a pre-imported reference bypasses roles.role
+_orig_system_message = Reporter.system_message
+
+
+def _patched_system_message(self, level, message, *children, **kwargs):
+    if 'Unknown interpreted text role "ref"' in str(message):
+        return nodes.system_message(message, level=level, type="INFO")
+    return _orig_system_message(self, level, message, *children, **kwargs)
+
+
+Reporter.system_message = _patched_system_message
+
 
 def copy_docs():
     """copy to _rstdocs
