@@ -1,6 +1,6 @@
 [project]
 name = "rivtlib"
-version = "2026.52.1a21"
+version = "2026.52.0a21"
 description = "write and share calculation documents and sources"
 authors = [
     { name = "rodhholland", email = "questions.commments@aseismic.systems" },

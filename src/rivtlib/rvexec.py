@@ -2,11 +2,105 @@
 
 import ast
 import io
+import platform
+import shlex
+import subprocess
 import sys
 import textwrap
 from pathlib import Path
 
 from docutils.core import publish_parts
+
+
+def checkos():
+    """Write a brief text file with the OS edition, version and build.
+
+    Supports 64-bit Windows 10/11, macOS and Linux. Needs Python 3.6+, no packages.
+
+    Usage: python os_info.py [output_file]     (default: os_info.txt)
+    """
+
+    readers = {
+        "Windows": windows_info,
+        "Darwin": macos_info,
+        "Linux": linux_info,
+    }
+    system = platform.system()
+    if system not in readers:
+        sys.exit(f"Unsupported operating system: {system or 'unknown'}")
+
+    edition, version, build = readers[system]()
+    output = sys.argv[1] if len(sys.argv) > 1 else "os_info.txt"
+
+    with open(output, "w", encoding="utf-8") as f:
+        f.write(f"Edition: {edition or 'Unknown'}\n")
+        f.write(f"Version: {version or 'Unknown'}\n")
+        f.write(f"OS build: {build or 'Unknown'}\n")
+
+    print(f"Wrote {output}")
+
+
+def windows_info():
+    import winreg
+
+    path = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+    # The 64-bit view gives correct values even under 32-bit Python.
+    access = winreg.KEY_READ | winreg.KEY_WOW64_64KEY
+
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path, 0, access) as key:
+
+        def read(name):
+            try:
+                return str(winreg.QueryValueEx(key, name)[0])
+            except FileNotFoundError:
+                return ""
+
+        edition = read("ProductName")
+        version = read("DisplayVersion") or read("ReleaseId")
+        build = read("CurrentBuild")
+        revision = read("UBR")
+
+    # Windows 11 still calls itself "Windows 10" in the registry.
+    if build.isdigit() and int(build) >= 22000:
+        edition = edition.replace("Windows 10", "Windows 11")
+
+    return edition, version, f"{build}.{revision}" if revision else build
+
+
+def macos_info():
+    def sw_vers(flag):
+        return (
+            subprocess.check_output(["/usr/bin/sw_vers", flag]).decode().strip()
+        )
+
+    return (
+        sw_vers("-productName"),
+        sw_vers("-productVersion"),
+        sw_vers("-buildVersion"),
+    )
+
+
+def linux_info():
+    release = {}
+    for path in ("/etc/os-release", "/usr/lib/os-release"):
+        try:
+            with open(path, encoding="utf-8") as f:
+                for line in f:
+                    name, sep, value = line.strip().partition("=")
+                    if sep and not name.startswith("#"):
+                        release[name] = " ".join(shlex.split(value))
+            break
+        except FileNotFoundError:
+            continue
+
+    edition = release.get("NAME", "Linux")
+    if release.get("VARIANT"):
+        edition += " " + release["VARIANT"]
+    version = (
+        release.get("VERSION") or release.get("VERSION_ID") or "Rolling/unknown"
+    )
+    # Linux has no single "OS build" number, so use the kernel release.
+    return edition, version, platform.release()
 
 
 def build_transcript(txtS, rivtD):

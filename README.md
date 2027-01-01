@@ -160,9 +160,9 @@ CLASSES & METHODS:
     └─ Method: IMAGE() -> 61 lines
     └─ Method: IMAGE2() -> 77 lines
     └─ Method: TABLE() -> 82 lines
-    └─ Method: VALTABLE() -> 107 lines
+    └─ Method: RVTABLE() -> 107 lines
     └─ Method: FUNCTION() -> 84 lines
-    └─ Method: vfunc() -> 114 lines
+    └─ Method: veval() -> 114 lines
     └─ Method: vdefine() -> 56 lines
     └─ Method: vassign() -> 113 lines
     └─ Method: vcompare() -> 123 lines

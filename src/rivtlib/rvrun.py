@@ -25,12 +25,13 @@ def pythonx(scriptS, fD):
     for ln in scriptL:
         if "# mergefile" in ln:
             fnameS = ln.split("# mergefile")[1].strip()
+            fnameS = fnameS.split("|")[0].strip()
             fnameP = Path(fD["srcP"], "script", fnameS)
             with open(fnameP, encoding="utf-8") as f1:
                 codeS += f1.read()
-        elif "*_img*" in ln:
-            ln = ln.replace("*_img*", str(fD["storP"]) + "\\img")
-            codeS += ln[4:] + "\n"
+        elif "[_img_]" in ln:
+            ln = ln.replace("[_img_]", "r'" + str(fD["storP"]) + "\\img\\")
+            codeS += ln[4:].strip() + "'\n"
         else:
             codeS += ln[4:] + "\n"
     # print(codeS)
@@ -68,7 +69,7 @@ def pythonxy(self):
     self.lD["tableI"] = tnumI + 1
     sectnumS = str(self.lD["secnumI"])
     fillS = sectnumS + "." + str(tnumI)
-    with open(inspS) as f10:
+    with open(inspS, encoding="utf-8") as f10:
         pyscriptS = f10.read()
     exec(pyscriptS, globals(), self.rivtD)
     tbL = []

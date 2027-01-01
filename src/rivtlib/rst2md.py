@@ -1,4 +1,4 @@
-"""Convert reStructuredText to Markdown in-process, using only docutils.
+r"""Convert reStructuredText to Markdown in-process, using only docutils.
 
     from rst_to_md import rst_to_md
     md = rst_to_md("Title\n=====\n\nSome *text* and :math:`x^2`.")

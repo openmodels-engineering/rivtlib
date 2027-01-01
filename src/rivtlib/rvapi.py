@@ -189,7 +189,7 @@ vdescD = {}
 rivtD = {}  # rivt values dictionary
 rvunitD = vars(rvunit)
 rivtD = rivtD | rvunitD  # add units to dictionary
-metaD = {}  # metadata
+# folder dictionary
 fD = {
     "rivtN": rivtN,  # file name
     "rbaseS": rbaseS,  # file base name
@@ -213,6 +213,7 @@ fD = {
     "pthS": " ",
     "srcnS": " ",
 }
+# label dictionary
 lD = {
     "reptypeS": reptypeS,  # default pub type
     "rstkeepS": rstkeepS,  # default keep rst files
@@ -236,7 +237,6 @@ lD = {
     "doctypeS": "txt",  # default doc
     "descS": "ref",  # value description
     "valexpS": "",  # list of values for export
-    "privB": "true",  # do not write to public
     "publicB": "false",  # add to _rvpub
     "mergeB": "false",  # merge to prev section
     "autocfgB": "true",  # config format from metadata
@@ -268,17 +268,17 @@ dmkdS = """"""  # doc markdown string
 
 # tag list
 tagitL = [
-    "R",  # right justify
-    "C",  # center bold
-    "B",  # bold text
     "U",  # url link
     "S",  # section link
     "D",  # download link
     "G",  # glossary term
+    "R",  # right justify
     "##",  # non-printing comment
 ]
 
 tagivL = [
+    "B",  # bold text
+    "C",  # center bold
     "M",  # math format
     "L",  # LaTeX format
     "V",  # var value
@@ -383,7 +383,7 @@ def I(rvS):
     global dtxtS, drstS, dmkdS, fD, lD
 
     cmdL = [
-        "TEXT",  # insert text from file and format
+        "SCRIPT",  # insert text from file and format
         "IMAGE",  # insert image from file
         "IMAGE2",  # insert adjacent images from file
         "TABLE",  # insert table from file
@@ -400,14 +400,14 @@ def V(rvS):
     """
     global dtxtS, drstS, dmkdS, fD, lD, rivtD, vdescD
 
-    compL = [" < ", " > ", " != ", " == ", " <= ", " >= "]
+    compL = ["[<]", "[>]", "[!=]", "[==]", "[<=]", "[>=]"]
     cmdL = [
         compL,  # comparisons
         "IMAGE",  # image
         "IMAGE2",  # adjacent images
         "PYTHON",  # read functions
         "TABLE",  # table from file
-        "VALTABLE",  # value table from file
+        "RVTABLE",  # value table from file
         "FUNCTION",  # load functions from file
         " [IS] ",  # define value
         " [CALC] ",  # assign value

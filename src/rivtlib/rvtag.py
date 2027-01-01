@@ -6,6 +6,8 @@ from fastcore.utils import store_attr
 from numpy import *
 from sympy.abc import _clash2
 
+from rivtlib import rst2md
+
 tabulate.PRESERVE_WHITESPACE = True
 
 
@@ -49,7 +51,7 @@ class Tag:
          I          **text text**                        bold words
          I           *text text*                         italic words
          I,V      text  _[C]                             bold center text (all)
-         I,V      text  _[R]                             bold center text (all)
+         I,V      text  _[R]                             right justify text (all)
          I,V      text  _[B]                             bold text (pdf, html)
          I,V      math  _[L]                             format LaTeX math (pdf, html)
          I,V      math  _[M]                             format ASCII math (all)
@@ -65,8 +67,9 @@ class Tag:
          Args:
              tagS (str):  tag symbol
          Returns:
-             uS, r2S, rS, fD, lD, rivD, rivL
+             uS,  rS, mS, fD, lD, rivD, rivL
         """
+
         cmdS = "l" + tagS[0]
         wI = int(self.lD["widthI"])
         lineS = self.strL[0].strip()
@@ -76,20 +79,20 @@ class Tag:
         if cmdS == "lC":
             """bold center text"""
 
-            uS = tS = lineS.center(wI) + "\n"
-            rS = lS = "\n.. rst-class:: align-center\n\n**" + lineS + "**\n"
-
-        elif cmdS == "lR":
-            """right justify line"""
-
-            uS = tS = lineS.rjust(wI) + "\n"
-            rS = lS = "\n.. rst-class:: align-right\n\n   " + lineS + "\n"
+            uS = lineS.center(wI) + "\n"
+            rS = "\n.. rst-class:: align-center\n\n**" + lineS + "**\n"
 
         elif cmdS == "lB":
             """bold text"""
 
             uS = tS = lineS + "\n\n"
             rS = lS = "**" + lineS.strip() + "**" + "\n\n"
+
+        elif cmdS == "lR":
+            """right justify line"""
+
+            uS = tS = lineS.rjust(wI) + "\n"
+            rS = lS = "\n.. rst-class:: align-right\n\n   " + lineS + "\n"
 
         elif cmdS == "lS":
             """format section link"""
@@ -109,7 +112,6 @@ class Tag:
             lineL = lineS.split(",")
             uS = tS = lineL[0] + ": " + lineL[1]
             rS = ".. _" + lineL[0] + ": " + lineL[1]
-            lS = ".. _" + lineL[0] + ": " + lineL[1]
 
         elif cmdS == "lU":
             """url link"""
@@ -151,12 +153,18 @@ class Tag:
             eqtS = toptS + chr(9474) + "\n" + eqxS + "\n" + chr(9492) + "\n"
             # rest
             spaS = "\n|\n"
-            eq1S = textwrap.indent(eq1S, "           ")
-            erS = "\n**Eq." + self.enumS + ":**" + refS + "\n"
-            eqrS = spaS + erS + "\n.. code-block:: text \n\n" + eq1S + "\n\n"
+            eq1S = textwrap.indent(eq1S, "    ")
+            erS = "\n**Eq." + self.enumS + " - sym:**" + refS + "\n"
+            eqrS = (
+                spaS
+                + "\n.. code-block:: text \n\n"
+                + eq1S
+                + "\n\n"
+                + erS
+                + "\n|\n"
+            )
             uS = tS = eqtS + "\n"
             rS = eqrS + "\n\n"
-            lS = ""
 
         elif cmdS == "lL":
             """format latex math"""
@@ -179,7 +187,6 @@ class Tag:
                 + indlineS
                 + "\n\n"
             )
-            lS = ""
 
         elif cmdS == "lT":
             """label and number table"""
@@ -196,9 +203,7 @@ class Tag:
 
         else:
             pass
-        mD = {
-            "uS": uS,
-            "tS": tS,
-            "rS": rS,
-        }
+
+        mS = rst2md.rst_to_md(rS)
+        mD = {"uS": uS, "rS": rS, "mS": mS}
         return mD, self.lD

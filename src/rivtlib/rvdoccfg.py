@@ -305,7 +305,8 @@ styles:
     alignment: TA_JUSTIFY
     hyphenation: true
     parent: normal
-    spaceBefore: 6
+    spaceBefore: 3
+    spaceAfter: 3
   align-center:
     alignment: TA_CENTER
     parent: bodytext
@@ -313,12 +314,12 @@ styles:
     alignment: TA_RIGHT
     parent: bodytext
   code:
-    spaceBefore: 3
-    spaceAfter: 3
+    spaceBefore: 0
+    spaceAfter: 6
     backColor: "#d1dede"
     borderColor: darkgray
-    borderPadding: 6
-    borderWidth: 0.5
+    borderPadding: 10
+    borderWidth: 0
     leftIndent: 0
     parent: literal
     fontName: fontMonoBold
@@ -333,7 +334,7 @@ styles:
   contents:
     parent: normal
   figure:
-    spaceBefore: 18
+    spaceBefore: 12
     spaceAfter: 12
     alignment: TA_CENTER
     colWidths:
@@ -406,8 +407,10 @@ styles:
     underlineColor: black
     underlineWidth: 1
     underlineOffset: 5
-    spaceAfter: 18
-    spaceBefore: 5
+    spaceAfter: 8
+    spaceBefore: 8
+    backColor: "#c1cbdb"
+    borderPadding: 5
   heading2:
     fontSize: 110%
     parent: heading
@@ -415,8 +418,10 @@ styles:
     underlineColor: black
     underlineWidth: 1
     underlineOffset: 5
-    spaceAfter: 18
-    spaceBefore: 5
+    spaceAfter: 8
+    spaceBefore: 8
+    backColor: "#c1cbdb"
+    borderPadding: 5
   heading3:
     fontSize: 100%
     parent: heading
@@ -457,7 +462,7 @@ styles:
     hyphenation: false
     parent: normal
     wordWrap: null
-    spaceBefore: 6
+    spaceBefore: 0
     spaceAfter: 6
     leading: 11
   normal:

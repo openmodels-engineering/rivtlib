@@ -1,5 +1,5 @@
 """
-parses a section string
+parse a section string
 """
 
 import logging
@@ -15,7 +15,7 @@ import tabulate
 from fastcore.utils import store_attr
 
 import __main__
-from rivtlib import rst2md
+from rivtlib import rst2md, rvassign
 
 from . import rvcmd, rvtag
 
@@ -51,13 +51,13 @@ class Rst:
         )
         self.logger = logging.getLogger(__name__)
         self.logger.info(rsL[0])  # log header
+        pdfpageS = "\n"
         smkdS = ""  # markdown doc
         sutfS = ""  # utf doc
         srstS = ""  # rest doc
         self.sutfS = ""  # utf doc
         self.srstS = ""  # rst2pdf doc
         self.smkdS = ""  # markdown
-        newpageS = ""
         self.vardescD = vdescD
         # ----  get section title
         hL = rsL[0].split("|")
@@ -73,15 +73,15 @@ class Rst:
         paraS = ""
         if len(hL) > 1:
             paraS = hL[1].strip()
-            # set header parameters; shmpn
+            # set header parameters
+            self.lD["mergeB"] = "false"
             if "secmerge" in paraS:
                 self.lD["mergeB"] = "true"
-            else:
-                self.lD["mergeB"] = "false"
             if "pdfpage" in paraS:
-                newpageS = "\n\n.. raw:: pdf\n\n   " + "PageBreak" + "\n\n"
-            else:
-                newpageS = ""
+                pdfpageS = "\n\n.. raw:: pdf\n\n   " + "PageBreak" + "\n\n"
+            self.lD["publicB"] = "false"
+            if "mkpublic" in paraS:
+                self.lD["publicB"] = "true"
         # ----------------------------------------------   section header
         transS = ""  # add transition
         secnumI = self.lD["secnumI"]
@@ -94,11 +94,6 @@ class Rst:
             self.lD["secnumI"] = secnumI
             transS = ""
         self.lD["cntflgI"] += 1
-        # add tag label
-        if self.lD["notagB"] == "false":
-            addtgS = tyS.lower()
-        else:
-            addtgS = ""
         # ------ write title and links
         snS = str(secnumI)
         self.snS = snS
@@ -106,11 +101,11 @@ class Rst:
         sdivS = str(lD["sdivI"])
         self.seclinkS = f"[{divS}.{sdivS}.{snS}]"
         self.endlinkS = f"[{divS}.{sdivS}.{snS}]"
-        slinkS = f"\n\n.. _{self.seclinkS}:\n\n"  # section link for reST
+        slinkS = f"\n\n.. _{self.seclinkS}:\n\n"  # write section link for reST
         sdivS = str(lD["sdivI"])
         divS = str(lD["divS"])
-        snumS = f"{divS}.{sdivS}-{snS}{addtgS}"
-        snumrS = f"**{divS}.{sdivS}-{snS}{addtgS}**"
+        snumS = f"{divS}.{sdivS}-{snS}"
+        snumrS = f"**{divS}.{sdivS}-{snS}**"
         headS = snumS + " | " + sectitleS
         head1S = snumrS + " | " + sectitleS
         bordrS = lD["widthI"] * "-"
@@ -129,7 +124,7 @@ class Rst:
         else:
             sutfS = "\n" + headS + "\n" + bordrS
             srstS += slinkS + head1S + "\n" + bordrS
-            srstS = transS + newpageS + srstS
+            srstS = transS + pdfpageS + srstS
             smkdS = rst2md.rst_to_md(srstS)
         print(sutfS)  # STDOUT section header
         self.sutfS = sutfS  # utf doc
@@ -225,7 +220,7 @@ class Rst:
             return self.sutfS, self.stxtS, self.srstS, self.fD, self.lD, rivtD
         for slS in self.spL:
             # print("****", f"{slS=}")
-            if len(slS.strip()) == 0 and len(tabL) > 0:  # print inline valtable
+            if len(slS.strip()) == 0 and len(tabL) > 0:  # print inline RVTABLE
                 outS = self.prt_tabl(tabL)
                 sutfS += outS + " \n"
                 srstS += outS + " \n"
@@ -240,7 +235,7 @@ class Rst:
             if " [IS] " in slS:  # define ------------------- assign tags
                 if " [IS] " in cmdL:
                     lineS = slS.strip()
-                    tC = rvcmd.Cmd(
+                    tC = rvassign.Asgn(
                         self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
                     )
                     tbL, rivtD, rivL, vardescD = tC.vdefine(lineS)
@@ -249,7 +244,7 @@ class Rst:
             elif " [CALC] " in slS:  # assign
                 if " [CALC] " in cmdL:
                     lineS = slS.strip()
-                    tC = rvcmd.Cmd(
+                    tC = rvassign.Asgn(
                         self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
                     )
                     mD, vardescD = tC.vassign(lineS)
@@ -261,10 +256,10 @@ class Rst:
             elif " [EVAL] " in slS:  # function
                 if " [EVAL] " in cmdL:
                     lineS = slS.strip()
-                    tC = rvcmd.Cmd(
+                    tC = rvassign.Asgn(
                         self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
                     )
-                    mD, vardescD = tC.vfunc(lineS)
+                    mD, vardescD = tC.veval(lineS)
                     sutfS += mD["uS"] + "\n"
                     srstS += mD["rS"] + "\n"
                     print(mD["uS"])  # STDOUT - equation table
@@ -275,7 +270,7 @@ class Rst:
                     pass
                 else:
                     lineS = slS.strip()
-                    tC = rvcmd.Cmd(
+                    tC = rvassign.Asgn(
                         self.tyS, fD, lD, rivtD, rivL, lineS, vardescD
                     )
                     mD = tC.vcompare(lineS, opS[0])  # return first in list

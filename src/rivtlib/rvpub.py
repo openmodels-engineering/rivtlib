@@ -39,7 +39,7 @@ class Cmdp:
     Command
     --------------------------------------------------------
     | PUBLISH | doc title | type
-    | ENDNOTES | file name | type
+    | ENDNOTES | file name | pdfpage;--
     | ATTACHPDF | file name | front;back, title
 
     """
